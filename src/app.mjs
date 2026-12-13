@@ -366,18 +366,27 @@ function clearHistory(button) {
 }
 const directions=createDirections(panel,{escape,normalize,icon,highlight:highlightDirections});
 const openPathwayGroups=new Set([0]);
-panel.addEventListener('toggle',event=>{
-  if (!event.target.matches('details[data-pathway-group]')) return;
-  const index=Number(event.target.dataset.pathwayGroup);
-  if (event.target.open) openPathwayGroups.add(index);
+// Runs after the shared disclosure handler so it reads the settled state.
+panel.addEventListener('click',event=>{
+  const toggle=event.target.closest('[data-pathway-group]');
+  if (!toggle) return;
+  const index=Number(toggle.dataset.pathwayGroup);
+  if (toggle.getAttribute('aria-expanded')==='true') openPathwayGroups.add(index);
   else openPathwayGroups.delete(index);
-},true);
+});
 function drawDirections() {
   const catalog=profile.pathwayGroups;
-  const pathways=catalog ? catalog.map(([name,ids],index)=>
-    '<details class="pathway-group" data-pathway-group="'+index+'"'+(openPathwayGroups.has(index)?' open':'')+'>'+
-    '<summary>'+escape(name)+'</summary>'+routeList(ids.filter(id=>routes[id]))+'</details>',
-  ).join('') : routeList(Object.keys(routes));
+  const pathways=catalog ? catalog.map(([name,ids],index)=>{
+    const open=openPathwayGroups.has(index);
+    return '<section class="pathway-group">'+
+      '<button type="button" class="pathway-group-toggle" data-disclosure data-pathway-group="'+index+'"'+
+        ' aria-expanded="'+open+'" aria-controls="pathway-group-'+index+'">'+
+        '<span class="pathway-group-name">'+escape(name)+'</span>'+
+        '<span class="pathway-chevron">'+icon('next')+'</span></button>'+
+      '<div class="disclosure-panel" id="pathway-group-'+index+'"'+(open?'':' inert')+'>'+
+        '<div class="disclosure-clip">'+routeList(ids.filter(id=>routes[id]))+'</div></div>'+
+    '</section>';
+  }).join('') : routeList(Object.keys(routes));
   return directions.render()+section('Pathways')+pathways;
 }
 function groupSearch() {
