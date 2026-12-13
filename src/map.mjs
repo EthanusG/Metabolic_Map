@@ -386,9 +386,6 @@ function drawReactions(parent) {
         if (geography.plateScale) cacheOverviewLane([reverseShaft,reverseHalo],reverse,source,length,start,end,gap,true);
       }
     }
-    for (const [x,y] of s.junctions || []) {
-      svg('circle',{cx:x,cy:y,r:4.8,class:'reaction-junction'},group);
-    }
     for (const [cx,cy] of s.ports || []) {
       svg('circle',{cx,cy,r:10,class:'regional-port'},group);
     }

@@ -658,7 +658,6 @@ button.icon:not(:disabled):active { transform:scale(.96); }
 .has-plate [data-route-direction] :is(.route-forward,.route-reverse) {
   stroke-width:calc(18px * var(--plate-symbol-scale,1));
 }
-.reaction-junction { fill:var(--cat); pointer-events:none; }
 .enzyme-caption { opacity:var(--enzyme-detail); pointer-events:none; }
 .local-annotation { opacity:var(--local-detail); pointer-events:none; }
 .can-inspect-enzymes .enzyme-caption,.can-inspect-details .local-annotation { pointer-events:auto; }
@@ -711,11 +710,6 @@ button.icon:not(:disabled):active { transform:scale(.96); }
 .metabolite.search-match .node-name,.metabolite.selected .node-name,.metabolite:focus-visible .node-name { opacity:1; }
 .metabolite.search-match .node-dot,.metabolite.selected .node-dot { r:10.5px; }
 .has-plate :is(.node-hit,.node-dot,.node-halo) { transform:scale(var(--plate-symbol-scale,1)); }
-.has-plate .reaction-junction {
-  transform-box:fill-box;
-  transform-origin:center;
-  transform:scale(var(--plate-symbol-scale,1));
-}
 .entity:is(.search-match,.selected) :is(.enzyme-label,.landmark-label) {
   fill:var(--accent); stroke:var(--accent-ink);
 }
