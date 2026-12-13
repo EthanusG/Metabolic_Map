@@ -79,11 +79,11 @@ const camera = createCamera(map,world,({width,height})=>{
 
 if (stageOne) {
   document.title = 'Metabolic Map · Stage 1';
-  sidebar.querySelector('.sidebar-footer > .rail-label').textContent = 'Stage 1';
+  sidebar.querySelector('.sidebar-footer').insertAdjacentHTML('beforeend','<span class="rail-label">Stage 1</span>');
 }
 if (reviewProfile) {
   atlas.dataset.review='hepatocyte-west';
-  sidebar.querySelector('.sidebar-footer > .rail-label').textContent='Stage 2 review';
+  sidebar.querySelector('.sidebar-footer').insertAdjacentHTML('beforeend','<span class="rail-label">Stage 2 review</span>');
   const controls=document.createElement('nav');
   controls.className='material regional-views';
   controls.setAttribute('aria-label','Regional review views');
