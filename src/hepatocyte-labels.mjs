@@ -136,21 +136,21 @@ export function placeLabels(geo,reactions) {
     s.captionText=short[id]||reaction.short;
     const w=width(s.captionText,enzymeFontSize,610)+12;
     const preferred=s.site?.[1]>0?-1:1;
+    const size=s.paired?23:17;
+    const placements=s.captionPlacement ? [s.captionPlacement]
+      : [.5,.38,.62,.25,.75,.15,.85].flatMap(fraction=>[[fraction,preferred*size],[fraction,-preferred*size]]);
+    const half=Math.min(.49,w/(2*s.length));
     let best=Infinity,boxes;
-    for(const fraction of [.5,.38,.62,.25,.75,.15,.85]) {
-      for(const side of [preferred,-preferred]) {
-        const offset=side*(s.paired?23:17);
-        const half=Math.min(.49,w/(2*s.length));
-        if(fraction<half || fraction>1-half) continue;
-        const samples=[];
-        let cost=0;
-        for(let x=-w/2+4;x<w/2;x+=9) {
-          const box=[...traces[0](fraction+x/s.length,0,offset),12,19];
-          cost+=visit(...box);
-          samples.push(box);
-        }
-        if(cost<best) {best=cost;s.caption=[fraction,offset];boxes=samples;}
+    for(const [fraction,offset] of placements) {
+      if(fraction<half || fraction>1-half) continue;
+      const samples=[];
+      let cost=0;
+      for(let x=-w/2+4;x<w/2;x+=9) {
+        const box=[...traces[0](fraction+x/s.length,0,offset),12,19];
+        cost+=visit(...box);
+        samples.push(box);
       }
+      if(cost<best) {best=cost;s.caption=[fraction,offset];boxes=samples;}
       if(!best) break;
     }
     for(const box of boxes||[]) visit(...box,70);
