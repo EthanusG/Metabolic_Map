@@ -289,7 +289,7 @@ function makeBrain(id,name) {
   });
   roads(view,astro?[
     ['eaat','Plasma membrane glutamate uptake','pm',transfer,'glu.e','glu.c','glu.e:-1 glu.c:1',
-      {short:'EAAT · glutamate uptake',bend:-90,description:'The map shows the net glutamate transfer. Ion coupling at an excitatory amino acid transporter supports uptake.'}],
+      {short:'EAAT · glutamate uptake',bend:-90,description:'Couples glutamate uptake to the sodium and potassium gradients at the astrocyte surface. The step is drawn as the net transfer, without resolving each coupling ion.'}],
     ['gs','Glutamine synthetase','c',ana,'glu.c','gln.c','glu:-1 ammonium:-1 atp:-1 gln:1 adp:1 pi:1',{bend:32}],
     ['glnPort','Glutamine export','pm',transfer,'gln.c','gln.e','gln.c:-1 gln.e:1',{bend:26}],
   ]:[
