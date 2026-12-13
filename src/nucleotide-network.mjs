@@ -135,7 +135,7 @@ export function deoxynucleotides(view) {
     ['tmpk','Thymidylate kinase','c',ana,'dtmp.c','dtdp.c','dtmp:-1 atp:-1 dtdp:1 adp:1'],
     ['ndkTTP','Nucleoside diphosphate kinase · dTTP','c',sh,'dtdp.c','dttp.c','dtdp:-1 atp:-1 dttp:1 adp:1',{short:'NDP kinase',reverse:true}],
     ['dhfr','Dihydrofolate reductase','c',ana,'dhf.c','thf.c','dhf:-1 nadph:-1 thf:1 nadp:1',
-      {bend:120,short:'DHFR',regulation:[{regulator:'Methotrexate',effect:'Inhibition',mechanism:'Folate analogue',description:'Methotrexate inhibits regeneration of tetrahydrofolate by DHFR.'}]}],
+      {bend:120,short:'DHFR',regulation:[{regulator:'Methotrexate',effect:'Inhibition',mechanism:'Folate analog',description:'Methotrexate inhibits regeneration of tetrahydrofolate by DHFR.'}]}],
     ['shmt','Serine hydroxymethyltransferase','c',sh,'thf.c','mthf.c','thf:-1 ser:-1 mthf:1 gly:1',
       {reverse:true,short:'SHMT',cofactors:['PLP'],pairs:[['thf.c','mthf.c'],['ser.c','gly.c']]}],
     ['mthfd','Methylene-THF dehydrogenase / cyclohydrolase','c',sh,'mthf.c','fthf.c','mthf:-1 nadp:-1 fthf:1 nadph:1',

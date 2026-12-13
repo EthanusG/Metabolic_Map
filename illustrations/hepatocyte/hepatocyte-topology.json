@@ -9486,7 +9486,7 @@
         {
           "regulator": "Methotrexate",
           "effect": "Inhibition",
-          "mechanism": "Folate analogue",
+          "mechanism": "Folate analog",
           "description": "Methotrexate inhibits regeneration of tetrahydrofolate by DHFR."
         }
       ],

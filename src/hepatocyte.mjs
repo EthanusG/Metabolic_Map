@@ -169,7 +169,7 @@ function buildRoutes(base,reactions) {
 // Relate the selected pool to its own compartment, including secondary
 // participants. A shared cycle stroke may stand for several distinct reactions.
 function annotate(reactions,routes) {
-  const pathways=new Map(), uses=new Map(), notes={};
+  const pathways=new Map();
   const regulationNotes={
     pfk2Hep:'In the liver, phosphorylation of PFKFB1 by protein kinase A inhibits its kinase activity and reduces production of fructose 2,6-bisphosphate.',
     fbp2Hep:'Phosphorylation by protein kinase A activates the phosphatase activity of hepatic PFKFB1, promoting hydrolysis of fructose 2,6-bisphosphate.',
@@ -218,72 +218,11 @@ function annotate(reactions,routes) {
     const links=new Set([r.url,...sources.filter(s=>s.startsWith('https://'))].filter(Boolean));
     if (!links.size && r.ec) links.add('https://enzyme.expasy.org/EC/'+r.ec.split(' ')[0]);
     [r.url,...r.moreUrls]=links;
-    const paths=pathways.get(key) || [];
-    if (!r.description) {
-      const transfer=r.tone==='transport';
-      const sites=[...new Set(r.backbone.map(k=>pool(k).location))];
-      const context=paths.length?'Part of '+paths.slice(0,2).join(' and ')+'.':'';
-      r.description=r.note || descriptions[key] || (transfer && sites.length===2
-        ? sites.join(' '+r.direction+' ')+'.' : context);
-    }
-    for (const id of Object.keys(r.terms)) {
-      if (!uses.has(id)) uses.set(id,new Set());
-      const related=uses.get(id);
-      if (r.backbone.includes(id)) for (const path of paths) related.add(path);
-    }
+    // Authored text only. Membership in pathways is already listed below the
+    // About paragraph, and a transport's two compartments are its subtitle.
+    if (!r.description) r.description=r.note || descriptions[key];
   }
-  const roles={
-      trx:'Reduced thioredoxin supplies reducing equivalents to ribonucleotide reductase.',
-      trxox:'Thioredoxin becomes oxidized as it transfers reducing equivalents to ribonucleotide reductase.',
-      etf:'Electron-transferring flavoprotein accepts electrons from mitochondrial dehydrogenases.',
-      etfh2:'Reduced electron-transferring flavoprotein carries electrons from acyl-CoA oxidation.',
-      acp:'Acyl carrier protein holds the growing fatty acid chain during synthesis.',
-      atp:'ATP transfers phosphoryl groups and couples energy release to other reactions.',
-      adp:'ADP accepts a phosphoryl group to form ATP.',
-      nad:'NAD⁺ accepts a hydride to form NADH.',nadh:'NADH donates a hydride and returns to NAD⁺.',
-      nadp:'NADP⁺ accepts a hydride to form NADPH.',nadph:'NADPH supplies reducing equivalents for biosynthesis and redox reactions.',
-      coa:'Coenzyme A carries acyl groups in thioester bonds.',
-      pi:'Inorganic phosphate participates in phosphorylation, hydrolysis and phosphorolysis.',
-      ppi:'Pyrophosphate is released in many nucleotide-dependent activation reactions.',
-      h:'A proton. Its compartment matters in coupled membrane transport.',
-      h2o:'Water participates in hydrolysis, hydration and dehydration reactions.',
-      o2:'Molecular oxygen is consumed in oxidation and oxygenation reactions.',
-      co2:'Decarboxylation releases carbon dioxide from a carbon skeleton.',
-      hco3:'Bicarbonate provides carbon for carboxylation and carbamoyl phosphate synthesis.',
-      gtp:'GTP supplies a transferable phosphoryl group.',
-      gdp:'GDP can accept a phosphoryl group to regenerate GTP.',
-      ctp:'CTP activates lipid precursors through cytidylyl transfer.',
-      acetone:'Decarboxylation of acetoacetate releases acetone and CO₂.',
-      nag:'N-acetylglutamate activates carbamoyl phosphate synthetase I in the urea cycle.',
-      asn:'Asparagine synthetase makes asparagine from aspartate using glutamine as the nitrogen donor.',
-      taurine:'Bile acyl-CoA conjugation with taurine yields taurocholate or taurochenodeoxycholate.',
-      hypotaurine:'Oxidation of hypotaurine produces taurine.',
-  };
-  Object.assign(notes,{
-    'cholesterol.c':'Cholesterol from sterol synthesis or lysosomal export can enter bile acid synthesis or be esterified for storage and lipoprotein export.',
-    'cholesterol.ly':'Lysosomal hydrolysis frees cholesterol from lipoprotein esters. NPC-dependent transport moves it to the cytosolic pool.',
-    'glc.c':'Glucose exchanges with the blood and enters metabolism through glucokinase. Glucose released from the ER also returns to this pool.',
-    'g6p.c':'Glucose 6-phosphate connects glycolysis, glycogen turnover and the pentose phosphate pathway. Transfer to the ER supports glucose release.',
-    'pyr.c':'Pyruvate links glycolysis to lactate and alanine metabolism. Mitochondrial uptake supplies oxidation or glucose synthesis.',
-    'pyr.m':'Pyruvate dehydrogenase produces acetyl-CoA. Pyruvate carboxylase instead supplies oxaloacetate.',
-    'accoa.m':'This pool connects pyruvate and fatty acid oxidation with citrate formation and ketogenesis.',
-    'accoa.c':'Cytosolic acetyl-CoA supplies fatty acid and sterol synthesis. ATP citrate lyase releases it from citrate.',
-    'urea.b':'Urea leaves the cytosol for the blood after arginase cleaves arginine.',
-    'gln.b':'Blood supplies glutamine to the cytosolic pool.',
-    'gln.m':'Matrix glutaminase releases ammonium and glutamate from glutamine.',
-    'ammonium.b':'Blood supplies ammonia to the hepatocyte. The equation represents the ammonium form.',
-    'ammonium.c':'Glutamine synthetase incorporates ammonium into glutamate to form glutamine.',
-    'acac.b':'Acetoacetate exchanges with the cytosol through proton-coupled transport.',
-    'aacoa.c':'Two acetyl-CoA molecules condense to provide the four-carbon precursor for cytosolic HMG-CoA.',
-    'hmgcoa.c':'HMG-CoA reductase converts this cytosolic pool to mevalonate for sterol synthesis.',
-    'hmgcoa.m':'HMG-CoA lyase releases acetoacetate and acetyl-CoA during ketogenesis.',
-  });
-  for (const [id,paths] of uses) {
-    const p=pool(id);
-    const contexts=[...paths].slice(0,2);
-    notes[id] ||= roles[p.chemical] || (contexts.length?'Mapped in '+contexts.join(' and ')+'.':undefined);
-  }
-  return notes;
+  return {};
 }
 
 export function finishedHepatocyte(base) {
