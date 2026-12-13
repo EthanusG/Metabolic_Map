@@ -276,6 +276,57 @@ export const reactionAbout = {
   mcee: 'Inverts the configuration of methylmalonyl-CoA so the mutase can act on it.',
   mcm: 'Rearranges methylmalonyl-CoA to succinyl-CoA with an adenosylcobalamin cofactor.',
   msaDehydrogenase: 'Oxidizes malonate semialdehyde to acetyl-CoA, completing the uracil carbon route.',
+  mvk: 'Phosphorylates mevalonate, the first committed step of sterol synthesis.',
+  pmvk: 'Phosphorylates mevalonate 5-phosphate to the diphosphate, the second activation step toward isoprene units.',
+  mvd: 'Decarboxylates and dephosphorylates mevalonate diphosphate to isopentenyl diphosphate, releasing the first isoprene unit.',
+  idi: 'Isomerizes isopentenyl diphosphate to dimethylallyl diphosphate, the primer that condenses with further isoprene units.',
+  gpps: 'Condenses one isoprene unit onto dimethylallyl diphosphate, forming geranyl diphosphate.',
+  fpps: 'Adds a second isoprene unit to geranyl diphosphate, producing farnesyl diphosphate.',
+  sqs: 'Condenses two farnesyl diphosphates head to head, reducing one NADPH and releasing both pyrophosphates.',
+  sqle: 'Epoxidizes squalene with molecular oxygen and NADPH, making the ring closure possible.',
+  lss: 'Cyclizes oxidosqualene into lanosterol, the first sterol of the pathway.',
+  cyp51: 'Removes the 14α-methyl group through three oxidative cycles, the rate-limiting demethylation of sterol synthesis.',
+  tm7sf2: 'Reduces the Δ14 double bond, one of the late modifications on the way to cholesterol.',
+  c4demethyl2: 'Removes the second C4 methyl group with oxygen and NADPH, completing the demethylation of zymosterol.',
+  ebp: 'Isomerizes the Δ8 double bond to Δ7, a step sterol synthesis shares with the emopamil-binding protein.',
+  sc5d: 'Introduces the Δ5 double bond with oxygen and NADH.',
+  dhcr7: 'Reduces the Δ7 double bond to form desmosterol, the last step before the final reduction.',
+  dhcr24: 'Reduces the Δ24 double bond of desmosterol to cholesterol.',
+  chka: 'Phosphorylates choline to phosphocholine, the first step of phosphatidylcholine synthesis.',
+  pcyt1: 'Activates phosphocholine with CTP to CDP-choline, the committed step of the Kennedy pathway.',
+  chpt: 'Transfers phosphocholine from CDP-choline onto diacylglycerol, releasing CMP.',
+  gpat: 'Acylates glycerol 3-phosphate at carbon 1, forming lysophosphatidate.',
+  agpat: 'Adds the second acyl group to lysophosphatidate, producing phosphatidate.',
+  pap: 'Dephosphorylates phosphatidate to diacylglycerol, the branch point between phospholipid and triacylglycerol synthesis.',
+  dgat: 'Acylates diacylglycerol at carbon 3, producing triacylglycerol for storage or lipoprotein export.',
+  atgl: 'Hydrolyzes the first fatty acid from stored triacylglycerol, the rate-limiting step of lipolysis.',
+  hsl: 'Removes the second fatty acid from diacylglycerol, releasing a free fatty acid.',
+  mgl: 'Hydrolyzes the last fatty acid from monoacylglycerol, releasing glycerol.',
+  hmg2: 'Condenses acetyl-CoA with acetoacetyl-CoA in the matrix, the committed step of ketogenesis.',
+  hmgcl: 'Cleaves HMG-CoA to acetoacetate and acetyl-CoA, completing ketone synthesis.',
+  bdh: 'Reduces acetoacetate to β-hydroxybutyrate with NADH, the ketone body exported in the largest amount.',
+  bhbBlood: 'Carries β-hydroxybutyrate and a proton across the plasma membrane into the blood for export.',
+  slc25a1: 'Exchanges mitochondrial citrate for cytosolic malate, the carrier that moves carbon out for lipid synthesis.',
+  acl: 'Cleaves cytosolic citrate to acetyl-CoA and oxaloacetate, consuming ATP and coenzyme A.',
+  me1: 'Decarboxylates malate to pyruvate while producing NADPH, the reducing power for lipid synthesis.',
+  hsd3b7: 'Oxidizes the 3β-hydroxyl of 7α-hydroxycholesterol to a ketone, the second step of bile acid synthesis.',
+  cholater1: 'Reduces the Δ4 double bond of the steroid nucleus with NADPH, a step both bile acid branches share.',
+  cholater2: 'Reduces the 3-ketone to the 3α-hydroxyl, completing the ring modifications of cholate synthesis.',
+  cholateactivate: 'Activates the C27 bile acid with coenzyme A, the prerequisite for conjugation.',
+  cholategly: 'Conjugates choloyl-CoA with glycine, lowering the pKa so the salt stays ionized.',
+  cholatetau: 'Conjugates choloyl-CoA with taurine, producing the fully ionized taurocholate.',
+  cdcar1: 'Reduces the Δ4 double bond on the chenodeoxycholate branch with NADPH.',
+  cdcar2: 'Reduces the 3-ketone to the 3α-hydroxyl on the chenodeoxycholate branch.',
+  cdcaactivate: 'Activates chenodeoxycholic acid with coenzyme A for conjugation.',
+  cdcagly: 'Conjugates chenodeoxycholoyl-CoA with glycine.',
+  cdcatau: 'Conjugates chenodeoxycholoyl-CoA with taurine.',
+  cdcaglyOut: 'Exports glycochenodeoxycholate into the canaliculus with ATP hydrolysis, one substrate of the bile salt export pump.',
+  cdcatauOut: 'Exports taurochenodeoxycholate into the canaliculus with ATP hydrolysis.',
+  lipa: 'Hydrolyzes lysosomal cholesteryl esters, releasing free cholesterol for the cytosolic pool.',
+  ceh: 'Hydrolyzes cytosolic cholesteryl esters, providing free cholesterol for bile acid synthesis or export.',
+  peroxHydratase: 'Adds water to the enoyl-CoA inside the peroxisome, the second step of peroxisomal β-oxidation.',
+  peroxHydroxy: 'Oxidizes the hydroxyl inside the peroxisome with NAD⁺, the third step of the shortening cycle.',
+  peroxThiolase: 'Cleaves the 3-ketoacyl-CoA inside the peroxisome, releasing acetyl-CoA and a shortened chain.',
   vdac: 'Lets pyruvate and other small metabolites cross the outer membrane without a specific carrier. Only the inner membrane imposes an energy-dependent barrier.',
   mpc: 'Imports pyruvate with a proton across the inner membrane, driven by the proton gradient. It sets how much pyruvate enters the matrix for oxidation.',
   cpt1: 'Transfers the acyl group of cytosolic acyl-CoA to carnitine, the committed step of mitochondrial fatty acid import. Malonyl-CoA inhibits it, preventing synthesis and oxidation from running at once.',
@@ -314,8 +365,48 @@ export const reactionFamilies = [
   },
 ];
 
+
+export const reactionFamiliesExtra = [
+  {
+    ids: ['fasCond','fasCondC6','fasCondC8','fasCondC10','fasCondC12','fasCondC14','fasCondC16'],
+    text: 'Condenses the growing chain with malonyl-ACP, releasing carbon dioxide and adding two carbons. Every round of the cycle repeats this step.',
+  },
+  {
+    ids: ['fasKR','fasKRC6','fasKRC8','fasKRC10','fasKRC12','fasKRC14','fasKRC16'],
+    text: 'Reduces the β-keto group to a hydroxyl with NADPH. The cycle stalls until this reduction is complete.',
+  },
+  {
+    ids: ['fasDH','fasDHC6','fasDHC8','fasDHC10','fasDHC12','fasDHC14','fasDHC16'],
+    text: 'Removes water to form the trans double bond, preparing the chain for the second reduction.',
+  },
+  {
+    ids: ['fasER','fasERC6','fasERC8','fasERC10','fasERC12','fasERC14','fasERC16'],
+    text: 'Reduces the trans double bond with NADPH, leaving a saturated chain two carbons longer.',
+  },
+  {
+    ids: ['fasAc','fasMal'],
+    text: 'Loads the primer or the malonyl unit onto the acyl carrier protein, starting the cycle.',
+  },
+  {
+    ids: ["satC14Dehydrogenase","satC12Dehydrogenase","satC10Dehydrogenase","satC8Dehydrogenase","satC6Dehydrogenase","satC4Dehydrogenase"],
+    text: 'Dehydrogenates the saturated chain to the trans-2-enoyl-CoA, passing electrons to FAD.',
+  },
+  {
+    ids: ["satC14Hydratase","satC12Hydratase","satC10Hydratase","satC8Hydratase","satC6Hydratase","betaHydratase","crotonylHydratase"],
+    text: 'Adds water across the double bond to form the 3-hydroxyacyl-CoA.',
+  },
+  {
+    ids: ["satC14HydroxyDH","satC12HydroxyDH","satC10HydroxyDH","satC8HydroxyDH","satC6HydroxyDH","betaHydroxy","hydroxyC4DH"],
+    text: 'Oxidizes the 3-hydroxyl to a ketone with NAD⁺.',
+  },
+  {
+    ids: ["satC14Thiolase","satC12Thiolase","satC10Thiolase","satC8Thiolase","satC6Thiolase","satC4Thiolase"],
+    text: 'Cleaves the 3-ketoacyl-CoA with coenzyme A, releasing acetyl-CoA and a chain shortened by two carbons.',
+  },
+];
+
 const familyById = new Map();
-for (const family of reactionFamilies) for (const id of family.ids) familyById.set(id, family.text);
+for (const family of [...reactionFamilies, ...reactionFamiliesExtra]) for (const id of family.ids) familyById.set(id, family.text);
 
 export const poolAboutFor = (profile, poolId, chemicalId) =>
   poolAbout[poolId] || profile?.poolNotes?.[poolId] || chemicalAbout[chemicalId] || null;
