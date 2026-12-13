@@ -445,7 +445,7 @@ button.icon:not(:disabled):active { transform:scale(.96); }
 .regulation-effect[data-effect="Activation"] { color:var(--activation); }
 .regulation-effect[data-effect="Inhibition"] { color:var(--inhibition); }
 .regulation-chevron { flex:none; color:var(--muted); }
-.regulation-chevron svg { display:block; width:15px; height:15px; }
+.regulation-chevron svg { display:block; width:15px; height:15px; transition:transform var(--fast); }
 .regulation-toggle[aria-expanded="true"] .regulation-chevron svg { transform:rotate(90deg); }
 .regulation-detail { padding:2px 12px 12px; }
 .regulation-detail p { margin:6px 0; }
@@ -537,7 +537,7 @@ button.icon:not(:disabled):active { transform:scale(.96); }
   color:inherit; background:transparent; border:0; border-top:1px solid var(--route-card-divider);
   text-align:start; font-size:13px; font-weight:630;
 }
-.route-reaction-toggle svg { flex:none; width:13px; height:13px; }
+.route-reaction-toggle svg { flex:none; width:13px; height:13px; transition:transform var(--fast); }
 .route-reaction-toggle[aria-expanded="true"] svg { transform:rotate(90deg); }
 .disclosure-panel {
   display:grid; grid-template-rows:1fr; opacity:1;
