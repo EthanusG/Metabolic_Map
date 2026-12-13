@@ -2,7 +2,7 @@ import {placeLabels} from './hepatocyte-labels.mjs';
 import structures from './hepatocyte-structures/index.json' with {type:'json'};
 import enzymeCodes from './hepatocyte-ec.json' with {type:'json'};
 import plate from './hepatocyte-geometry.json' with {type:'json'};
-import model from './hepatocyte-topology.json' with {type:'json'};
+import model from '../illustrations/hepatocyte/hepatocyte-topology.json' with {type:'json'};
 import {additionalChemicals, chemicals, compartments, pool} from './chemistry.mjs';
 
 const {nodes,parts,representatives,scale} = plate;

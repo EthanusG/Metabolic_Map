@@ -9,11 +9,23 @@ import { createPortraitSheet } from './portrait-sheet.mjs';
 import { structures } from './structures.mjs';
 
 const $ = id => document.getElementById(id);
-const stageOne = false, stageOneFile = false, reviewProfile = null;
-const atlasData = await import('./atlas.mjs');
-const profiles = [atlasData.profilesById.get('liver')];
+const params = new URLSearchParams(location.search);
+const stageOneFile = typeof __STAGE_ONE_FILE__ !== 'undefined' && __STAGE_ONE_FILE__;
+const stageOne = stageOneFile || params.get('view') === 'stage-1';
+let reviewProfile, atlasData;
+if (typeof __STAGE_ONE_FILE__ === 'undefined' || !__STAGE_ONE_FILE__) {
+  if (!stageOne && params.get('review') === 'hepatocyte-west') {
+    reviewProfile = await (await import('../stage-2/hepatocyte-region.mjs')).loadWesternHepatocyte();
+  } else if (!stageOne) {
+    atlasData = await import('./atlas.mjs');
+  }
+}
+const dedicatedProfile = stageOne
+  ? createProfile('stage-1','Human hepatocyte','Approved Stage 1 reference',{core:Object.keys(coreReactions)})
+  : reviewProfile;
+const profiles = [dedicatedProfile || atlasData.profilesById.get('liver')];
 const profilesById = new Map(profiles.map(profile=>[profile.id,profile]));
-const assetUrl = path => new URL('./'+path,import.meta.url).href;
+const assetUrl = path => stageOneFile ? stageOneAssets[path] : new URL('./'+path,import.meta.url).href;
 const escape = value => String(value).replace(/[&<>"']/g,char=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[char]));
 function icon(name) {
   const svg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
@@ -62,6 +74,50 @@ const camera = createCamera(map,world,({width,height})=>{
   }
   return {left:occupiedWidth()+16,right:width-64,top:43,bottom:height-24};
 },reducedMotion);
+
+if (stageOne) {
+  document.title = 'Metabolic Map · Stage 1';
+  sidebar.querySelector('.sidebar-footer > .rail-label').textContent = 'Stage 1';
+}
+if (reviewProfile) {
+  atlas.dataset.review='hepatocyte-west';
+  sidebar.querySelector('.sidebar-footer > .rail-label').textContent='Stage 2 review';
+  const controls=document.createElement('nav');
+  controls.className='material regional-views';
+  controls.setAttribute('aria-label','Regional review views');
+  controls.innerHTML=`<button type="button" data-frame="overview">Overview</button>
+    <button type="button" data-frame="intermediate">Intermediate</button>
+    <label><span class="sr-only">Detailed view</span><select aria-label="Detailed view">
+      <option value="">Detail…</option><option value="interface">Mitochondrial interface</option>
+      <option value="glycolysis">Glycolysis</option><option value="cycle">Citric acid cycle</option>
+      <option value="citrate">Citrate and malate</option><option value="lipids">Carnitine relay</option>
+      <option value="oxidation">β-Oxidation</option></select></label>`;
+  const select=controls.querySelector('select');
+  function showFrame(id) {
+    const bounds=reviewProfile.review.views[id];
+    if (id==='overview') camera.fit(bounds,{padding:24});
+    else {
+      const [x1,y1,x2,y2]=bounds;
+      const x=(x1+x2)/2, y=(y1+y2)/2;
+      camera.fit([x,y,x,y],{max:id==='intermediate'?.42:1.17,padding:0});
+    }
+    select.value=id==='overview' || id==='intermediate'?'':id;
+    for (const button of controls.querySelectorAll('button')) {
+      button.setAttribute('aria-pressed',String(button.dataset.frame===id));
+    }
+  }
+  controls.addEventListener('click',event=>{
+    const id=event.target.closest('button')?.dataset.frame;
+    if (id) showFrame(id);
+  });
+  select.addEventListener('change',()=>{ if (select.value) showFrame(select.value); });
+  atlas.append(controls);
+  controls.querySelector('[data-frame="overview"]').setAttribute('aria-pressed','true');
+  const sharedStyles=document.createElement('link');
+  sharedStyles.rel='stylesheet';
+  sharedStyles.href=new URL('../stage-2/hepatocyte-region.css',import.meta.url);
+  document.head.append(sharedStyles);
+}
 
 function announce(message) {
   $('announcement').textContent = message;
