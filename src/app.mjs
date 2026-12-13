@@ -461,6 +461,7 @@ const referenceDatabases={
 };
 function detailReferences(reaction) {
   const references=[
+    ...(reaction.ec?[{url:'https://enzyme.expasy.org/EC/'+reaction.ec.split(' ')[0]}]:[]),
     ...[reaction.url,...(reaction.moreUrls || [])].map(url=>({url})),
     ...reaction.regulation,
   ];
