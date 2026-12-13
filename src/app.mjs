@@ -1,3 +1,4 @@
+import { pathwayMapSections } from './map-route-layout.mjs';
 import { compartments, pool, reactions, routes, reactionSteps, mappedTerms, equation, useProfile, coreReactions } from './chemistry.mjs';
 import { profile as createProfile } from './network.mjs';
 import { buildMap, carrierGroups, entityBounds } from './map.mjs';
@@ -61,7 +62,7 @@ function indexProfile() {
   $('context').title=profile.name;
 }
 indexProfile();
-const cleanState=()=>({compact:false,mode:null,query:'',hits:[],selected:null,route:null,popover:null});
+const cleanState=()=>({compact:false,mode:null,query:'',hits:[],selected:null,route:null,routeSection:0,popover:null});
 const state = cleanState();
 const hasPane = () => Boolean(state.selected || state.route || state.mode);
 const sheetHandle = $('sheet-handle');
@@ -215,10 +216,11 @@ $('hide-panel').addEventListener('click',()=>{
 $('close-pane').addEventListener('click',closePane);
 $('back-pane').addEventListener('click',returnWithinPane);
 
-function row(label, {action,id,detail,marker='arrow',category='intermediate',tooltip=true,optionId}={}) {
+function row(label, {action,id,detail,marker='arrow',category='intermediate',tooltip=true,optionId,pressed}={}) {
   const heading = '<strong>'+escape(label)+'</strong>';
   const glyph = icon(marker);
   return '<button type="button" class="row" data-action="'+action+'" data-id="'+escape(id || '')+'"'+
+    (pressed===undefined?'':' aria-pressed="'+pressed+'"')+
     (optionId?' id="'+optionId+'" role="option" aria-selected="false" tabindex="-1"':'')+
     (tooltip?' title="'+escape([label,detail].filter(Boolean).join(' · '))+'"':'')+
     '><span class="item-icon row-icon" data-category="'+category+'">'+glyph+'</span><span class="row-text">'+heading+
@@ -363,8 +365,20 @@ function clearHistory(button) {
   announce(button.getAttribute('aria-label').replace('Clear ','Cleared '));
 }
 const directions=createDirections(panel,{escape,normalize,icon,highlight:highlightDirections});
+const openPathwayGroups=new Set([0]);
+panel.addEventListener('toggle',event=>{
+  if (!event.target.matches('details[data-pathway-group]')) return;
+  const index=Number(event.target.dataset.pathwayGroup);
+  if (event.target.open) openPathwayGroups.add(index);
+  else openPathwayGroups.delete(index);
+},true);
 function drawDirections() {
-  return directions.render()+section('Pathways')+routeList(Object.keys(routes));
+  const catalog=profile.pathwayGroups;
+  const pathways=catalog ? catalog.map(([name,ids],index)=>
+    '<details class="pathway-group" data-pathway-group="'+index+'"'+(openPathwayGroups.has(index)?' open':'')+'>'+
+    '<summary>'+escape(name)+'</summary>'+routeList(ids.filter(id=>routes[id]))+'</details>',
+  ).join('') : routeList(Object.keys(routes));
+  return directions.render()+section('Pathways')+pathways;
 }
 function groupSearch() {
   const matchingNodes = new Set(state.hits.filter(r=>r.type==='node').map(r=>r.pool));
@@ -540,6 +554,31 @@ function drawEntity(record) {
     (r.variants?.length?detailSection('Reaction steps',r.variants.map(key=>reactionRow(key,compartments[reactions[key].location])).join(''),true):'')+
     detailReferences(r);
 }
+const pathwaySectionsByRoute=new WeakMap();
+function routeSections(route) {
+  if (!route || !profile.geography.plateScale) return [];
+  if (!pathwaySectionsByRoute.has(route)) {
+    pathwaySectionsByRoute.set(route,pathwayMapSections(profile.geography,reactions,reactionSteps(route),route.from));
+  }
+  return pathwaySectionsByRoute.get(route);
+}
+function pathwaySectionName(part) {
+  const stationName=id=>nodes[id].label?.replaceAll('|',' ') || pool(nodes[id].pool || id).name;
+  if (part.entry.length===1 && part.exit.length===1) {
+    return stationName(part.entry[0])+' → '+stationName(part.exit[0]);
+  }
+  const id=part.reactions[0];
+  return reactions[id].short || reactions[id].name;
+}
+function pathwaySectionRows(route) {
+  const sections=routeSections(route);
+  if (sections.length<2) return '';
+  return sections.map((part,index)=>row(pathwaySectionName(part),{
+    action:'route-section',id:String(index),pressed:index===state.routeSection,
+    marker:'trunk',category:routeTone(state.route),tooltip:false,
+  })).join('');
+}
+
 function drawRoute() {
   const id=state.route, route=routes[id], steps=reactionSteps(route);
   const {ledger,stepCount,netEquation,atpEquivalent}=summarizeRoute(steps);
@@ -548,6 +587,7 @@ function drawRoute() {
     ['Map role',directionLabels[routeTone(id)]],
   ],wikipediaFor('pathway',id,route.name))+
     detailAbout(pathwayAboutFor(id,route))+
+    detailSection('Map sections',pathwaySectionRows(route),true)+
     (route.summary!==false && netEquation?detailSection('Net reaction','<div class="equation">'+escape(netEquation)+'</div>'):'')+
     (route.summary!==false && atpEquivalent?detailSection('Energy and redox','<dl>'+
       ledger.map(({name,n,location})=>ledgerField(name,n,location)).join('')+
@@ -605,7 +645,7 @@ function updateMap() {
   // Chain-specific steps share one drawn cycle. Keep the full IDs in
   // equations, recents and directions, resolving only the visual highlight.
   const displayed=id=>profile.geography.representatives?.[id] || id;
-  const trace=computed?.display;
+  const trace=computed?.display || routeSections(routes[state.route])[state.routeSection];
   const stepIds=new Set(trace?Object.keys(trace.roads):Object.keys(steps).map(displayed));
   const directionsByRoad=new Map(Object.entries(steps).map(([id,n])=>[displayed(id),n]));
   for (const id of [...hitReactions]) hitReactions.add(displayed(id));
@@ -616,8 +656,9 @@ function updateMap() {
   const showRoute=!selected || (selected.reaction
     ? stepIds.has(displayed(selected.reaction))
     : routePools.has(selected.pool));
+  const routeGuides=new Set(showRoute ? trace?.guides : undefined);
   for (const guide of world.querySelectorAll('[data-route-guide]')) {
-    guide.classList.toggle('on-route',Boolean(showRoute && trace?.guides.includes(Number(guide.dataset.routeGuide))));
+    guide.classList.toggle('on-route',routeGuides.has(Number(guide.dataset.routeGuide)));
   }
   for (const r of records) {
     if (!r.el) continue;
@@ -696,21 +737,39 @@ function select(id, frame) {
 function selectRoute(id) {
   if (!routes[id]) return;
   state.route=id;
+  state.routeSection=0;
   state.selected=null;
   if (state.mode!=='recents') state.mode='directions';
   directions.reset();
   resetSearch();
   syncNavigation();
   remember('pathway:'+id);
-  focusRoute(reactionSteps(routes[id]));
+  focusPathwaySection();
   updateMap();
   drawPanel();
   announce(routes[id].name+' highlighted');
 }
+function focusPathwaySection() {
+  const route=routes[state.route];
+  const display=routeSections(route)[state.routeSection];
+  focusRoute(reactionSteps(route),display && {display});
+}
+function selectPathwaySection(index) {
+  const part=routeSections(routes[state.route])[index];
+  if (!part) return;
+  state.routeSection=index;
+  for (const button of panel.querySelectorAll('[data-action="route-section"]')) {
+    button.setAttribute('aria-pressed',String(Number(button.dataset.id)===index));
+  }
+  updateMap();
+  focusPathwaySection();
+  announce(pathwaySectionName(part)+' highlighted');
+}
 function focusRoute(steps, computed) {
   if (computed?.display) {
     const stations=computed.display.stations.map(id=>byId.get('node:'+id)).filter(Boolean);
-    focus(stations,26,1.05);
+    const ends=(computed.display.points || []).map(point=>({point}));
+    focus([...stations,...ends],26,1.05);
     return;
   }
   const routeEntities = records.filter(r=>r.type==='reaction' && steps[r.reaction]);
@@ -819,6 +878,7 @@ function handleRow(e) {
   const {action,id}=button.dataset;
   switch (action) {
     case 'route': selectRoute(id); break;
+    case 'route-section': selectPathwaySection(Number(id)); break;
     case 'entity': select(id,true); break;
     case 'region': camera.fit(regions[id],{padding:24}); break;
     case 'open-search-history': openMode('recent-searches'); break;

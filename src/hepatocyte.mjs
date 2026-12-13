@@ -1,4 +1,5 @@
 import {placeLabels} from './hepatocyte-labels.mjs';
+import {pathwayGroups, pathwayNames} from './hepatocyte-pathways.mjs';
 import structures from './hepatocyte-structures/index.json' with {type:'json'};
 import enzymeCodes from './hepatocyte-ec.json' with {type:'json'};
 import plate from './hepatocyte-geometry.json' with {type:'json'};
@@ -151,6 +152,11 @@ function buildRoutes(base,reactions) {
   };
   for (const [key,note] of Object.entries(branches)) Object.assign(routes[key],{note,summary:false,collection:true});
   for (const [id,route] of Object.entries(routes)) {
+    const name=pathwayNames[id];
+    if (name && name!==route.name) {
+      route.aliases=[route.aliases,route.name].filter(Boolean).join(' ');
+      route.name=name;
+    }
     const steps=Object.keys(route.steps).map(k=>reactions[k]);
     const sites=[...new Set(steps.map(r=>compartments[r.location]))];
     route.region ||= sites.join(' · ');
@@ -264,5 +270,5 @@ export function finishedHepatocyte(base) {
     regions:Object.fromEntries(Object.entries(regions).map(([id,bounds])=>[id,bounds.map(x=>x*scale)]))};
   geography.prepare=()=>{ placeLabels(geography,reactions); delete geography.prepare; };
   const poolNotes=annotate(reactions,routes);
-  return {...base,geography,routes,reactions,structures,poolNotes};
+  return {...base,geography,routes,reactions,structures,poolNotes,pathwayGroups};
 }

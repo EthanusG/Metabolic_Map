@@ -89,7 +89,7 @@ function drawGeography(parent) {
   const locationLayer = plate ? svg('g',{class:'geography'}) : null;
   for (const landmark of landmarks) {
     const { text, x, y, kind, curve, route, line, leader } = landmark;
-    const aliases=[text.replaceAll('|',' '),landmark.aliases].filter(Boolean).join(' ');
+    const aliases=[text.replaceAll('|',' '),landmark.aliases,routes[route]?.aliases].filter(Boolean).join(' ');
     const layer = route || !locationLayer ? base : locationLayer;
     const group = svg('g',{class:'landmark '+(route?'pathway-title':kind)},layer);
     if (leader) svg('path',{d:leader,class:'location-leader'},group);
@@ -125,7 +125,7 @@ function drawGeography(parent) {
     const first=streets[Object.keys(entry.steps)[0]];
     const a=nodes[entry.from] || nodes[first?.from] || nodes[first?.to] || nodes[first?.extra?.[0]?.to] || nodes[entry.to], b=nodes[entry.to] || a;
     if (!a) continue;
-    searchable.push({id:'pathway:'+route,type:'pathway',name:entry.name,route,point:[(a.x+b.x)/2,(a.y+b.y)/2]});
+    searchable.push({id:'pathway:'+route,type:'pathway',name:entry.name,aliases:entry.aliases,route,point:[(a.x+b.x)/2,(a.y+b.y)/2]});
   }
   return locationLayer;
 }
