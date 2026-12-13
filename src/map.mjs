@@ -1,3 +1,4 @@
+import { crossingCuts } from './road-crossings.mjs';
 import { chemicals, pool, reactions, routes, compartments, mappedTerms } from './chemistry.mjs';
 import { minorMetaboliteFontSize, minorMetaboliteScreenSize } from './hepatocyte-labels.mjs';
 let nodes, streets, landmarks, contours, annotations, geography;
@@ -5,6 +6,7 @@ let labelLevels = [];
 let detailZoom;
 let overviewLanes = [];
 let laneLevel;
+let crossingsByLevel;
 
 const namespace = 'http://www.w3.org/2000/svg';
 const carrierFamilies = [
@@ -144,16 +146,22 @@ function frame(path, length, distance) {
 const pointString = coords => coords.map(x=>x.toFixed(2)).join(' ');
 // Offset authored curves to make independent directional lanes. Hermite interpolation
 // reconstructs a smooth vector from the positions and tangents of the source curve.
-function lane(path, length, start, end, offset, reverse = false, sampleSpacing = 13) {
+function lane(path, length, start, end, offset, reverse = false, sampleSpacing = 13, points) {
   const startAt = reverse ? length - end : start;
   const endAt = reverse ? start : length - end;
   const segments = Math.max(1,Math.ceil(Math.abs(endAt-startAt)/sampleSpacing));
   const step = (endAt-startAt)/segments;
   let previous = frame(path,length,startAt);
-  let result = 'M ' + pointString(previous.point(0,offset));
+  let point = previous.point(0,offset);
+  points?.push(point);
+  let result = 'M ' + pointString(point);
   for (let i=1;i<=segments;i++) {
     const next = frame(path,length,startAt + i*step);
-    result += ' C ' + [previous.point(step/3,offset),next.point(-step/3,offset),next.point(0,offset)].map(pointString).join(' ');
+    const control1=previous.point(step/3,offset), control2=next.point(-step/3,offset);
+    const end=next.point(0,offset);
+    if (points) points.push(point.map((n,j)=>(n+3*control1[j]+3*control2[j]+end[j])/8),end);
+    result += ' C ' + [control1,control2,end].map(pointString).join(' ');
+    point=end;
     previous = next;
   }
   return result;
@@ -161,15 +169,44 @@ function lane(path, length, start, end, offset, reverse = false, sampleSpacing =
 
 // Cache the wider separation and longer endpoint clearances needed when the
 // symbols hold their size. The authored centerlines stay fixed.
-function cacheOverviewLane(paths, original, source, length, start, end, offset, reverse) {
+function cacheOverviewLane(paths, source, length, start, end, offset, reverse, original, crossing) {
   const curves=laneZoomLevels.slice(0,-1).map(zoom=>{
     const scale=referenceMarkZoom/zoom;
     const maxTrim=length*.39;
     const separation=Math.sign(offset)*Math.min(Math.abs(offset)*scale,22);
-    return lane(source,length,Math.min(start*scale,maxTrim),Math.min(end*scale,maxTrim),
-      separation,reverse,13*scale);
+    const points=[];
+    const d=lane(source,length,Math.min(start*scale,maxTrim),Math.min(end*scale,maxTrim),
+      separation,reverse,13*scale,points);
+    return {d,points};
   });
-  overviewLanes.push({paths,curves:[...curves,original]});
+  overviewLanes.push({paths,curves:[...curves,original],reverse,...crossing});
+}
+
+function updateCrossings(map,level) {
+  const zoom=laneZoomLevels[level];
+  const scale=Math.max(1,.195/zoom);
+  const cuts=crossingsByLevel[level] ??= crossingCuts(overviewLanes.map(road=>{
+    const {points}=road.curves[level];
+    const length=points.slice(1).reduce((sum,[x,y],i)=>
+      sum+Math.hypot(x-points[i][0],y-points[i][1]),0);
+    return {...road,points,length,arrowClearance:road.arrow ? 14*referenceMarkZoom/zoom : 0};
+  }),scale);
+  const [left,top,right,bottom]=geography.extent;
+  const outline='M '+(left-100)+' '+(top-100)+' H '+(right+100)+
+    ' V '+(bottom+100)+' H '+(left-100)+' Z ';
+  for (const [index,road] of overviewLanes.entries()) {
+    if (cuts[index]) {
+      if (!road.clip) {
+        const id='road-crossing-'+index;
+        const clip=svg('clipPath',{id},map.querySelector('.road-crossing-defs'));
+        road.clip=svg('path',{'clip-rule':'evenodd'},clip);
+      }
+      road.clip.setAttribute('d',outline+cuts[index]);
+      for (const path of road.paths) path.setAttribute('clip-path','url(#road-crossing-'+index+')');
+    } else if (road.clip) {
+      for (const path of road.paths) path.removeAttribute('clip-path');
+    }
+  }
 }
 
 // The caption traces an offset section of its own reaction. Reverse only
@@ -300,26 +337,13 @@ const compactCaptions = {
   rpi:'Ribose-P isomerase', alt:'Alanine transaminase', mpc:'MPC',
 };
 
-function clipCrossings(group,id,gaps) {
-  const radius=24;
-  const clip=svg('clipPath',{id},group);
-  // A single outline with circular holes lets WebKit clip directly instead
-  // of rasterizing a mask over the entire map on each camera movement.
-  const [left,top,right,bottom]=geography.extent;
-  const outline='M '+(left-100)+' '+(top-100)+' H '+(right+100)+
-    ' V '+(bottom+100)+' H '+(left-100)+' Z';
-  const holes=gaps.map(([x,y])=>
-    'M '+(x-radius)+' '+y+' a 24 24 0 1 0 48 0 a 24 24 0 1 0 -48 0 Z');
-  svg('path',{d:[outline,...holes].join(' '),'clip-rule':'evenodd'},clip);
-}
-
 function drawReactions(parent) {
   const all = svg('g',{class:'reaction-layer'},parent);
   const highlights = svg('g',{class:'route-highlight-layer','aria-hidden':'true'},all);
   const roads = svg('g',{},all);
   const local = svg('g',{},all);
   const names = svg('g',{},all);
-  for (const [id,s] of Object.entries(streets)) {
+  for (const [order,[id,s]] of Object.entries(streets).entries()) {
     if (s.representedBy) continue;
     const r = reactions[id], reversible = r.direction === '⇌';
     const group = svg('g',{class:'road'+(reversible?' reversible':'')+(s.detail?' corridor-detail':'')+(r.uncertain && !geography.plateScale?' working-model':'')},roads);
@@ -329,16 +353,7 @@ function drawReactions(parent) {
     // Small gaps distinguish authored lane overpasses from junctions.
     const reverseLayer = svg('g',{},lanes);
     const gaps=s.bridgeGaps || [];
-    // Even-odd clipping draws independent holes. Keep the mask for older
-    // profiles and for any future crossing circles that intersect.
-    const canClip=geography.plateScale && gaps.every(([x,y],i)=>
-      gaps.slice(0,i).every(([a,b])=>Math.hypot(x-a,y-b)>=48));
-    if (gaps.length && canClip) {
-      const clipId='bridge-gaps-'+id;
-      clipCrossings(group,clipId,gaps);
-      lanes.setAttribute('clip-path','url(#'+clipId+')');
-      routeHalo.setAttribute('clip-path','url(#'+clipId+')');
-    } else if (gaps.length) {
+    if (!geography.plateScale && gaps.length) {
       const maskId = 'bridge-gaps-'+id;
       const mask = svg('mask',{id:maskId,maskUnits:'userSpaceOnUse',x:-20000,y:-20000,width:40000,height:40000},group);
       svg('rect',{x:-20000,y:-20000,width:40000,height:40000,fill:'white'},mask);
@@ -369,21 +384,25 @@ function drawReactions(parent) {
       }
       spines.push({source,length,gap});
       if (i === (s.captionBranch ?? 0)) captionSpine = { source,length };
-      const forward = lane(source,length,start,end,-gap);
+      const points=geography.plateScale ? [] : undefined;
+      const forward = lane(source,length,start,end,-gap,false,13,points);
       const tone = primary[r.tone];
       svg('path',{d:part.d,class:'route-glow route-center'},routeHalo);
       const forwardHalo=svg('path',{d:forward,class:'route-glow route-forward'},routeHalo);
       svg('path',{d:part.d,class:'reaction-hit'},group);
       const marker=s.annotationLayout && r.uncertain?'working':tone;
       const forwardShaft=svg('path',{d:forward,class:'shaft ' + tone, ...(part.to || part.toLocal ? {'marker-end':'url(#arrow-'+marker+')'} : {})},lanes);
-      if (geography.plateScale) cacheOverviewLane([forwardShaft,forwardHalo],forward,source,length,start,end,-gap,false);
+      if (points) cacheOverviewLane([forwardShaft,forwardHalo],source,length,start,end,-gap,false,
+        {d:forward,points},{id,gaps,order:2*order+1,arrow:part.to || part.toLocal});
       if (reversible) {
         const backTone = r.reverse || tone;
-        const reverse=lane(source,length,start,end,gap,true);
+        const reversePoints=points ? [] : undefined;
+        const reverse=lane(source,length,start,end,gap,true,13,reversePoints);
         const reverseHalo=svg('path',{d:reverse,class:'route-glow route-reverse'},routeHalo);
         const reverseShaft=svg('path',{d:reverse,class:'shaft reverse ' + backTone,
           ...(!part.from ? {} : {'marker-end':'url(#arrow-'+backTone+')'})},reverseLayer);
-        if (geography.plateScale) cacheOverviewLane([reverseShaft,reverseHalo],reverse,source,length,start,end,gap,true);
+        if (reversePoints) cacheOverviewLane([reverseShaft,reverseHalo],source,length,start,end,gap,true,
+          {d:reverse,points:reversePoints},{id,gaps,order:2*order,arrow:part.from});
       }
     }
     for (const [cx,cy] of s.ports || []) {
@@ -476,6 +495,7 @@ export function buildMap(map, world, profileGeography) {
   detailZoom=undefined;
   overviewLanes=[];
   laneLevel=undefined;
+  crossingsByLevel=[];
   geography.prepare?.();
   ({nodes,streets,landmarks,contours,annotations}=geography);
   searchable.length=0;
@@ -485,6 +505,7 @@ export function buildMap(map, world, profileGeography) {
   map.classList.toggle('has-regional-detail',Boolean(geography.regionalDetail));
   if (!map.querySelector('#arrow-cat')) paintDefs(map);
   const locationLayer=drawGeography(world);
+  if (geography.plateScale) svg('defs',{class:'road-crossing-defs'},world);
   drawReactions(world);
   drawNodes(world);
   // Centered location labels can cross a reaction. Paint their outlines above
@@ -552,7 +573,8 @@ export function setDetail(map,k) {
     map.style.setProperty('--plate-symbol-scale',Math.max(1,referenceMarkZoom/k));
     const level=Math.max(0,laneZoomLevels.findLastIndex(zoom=>k>=zoom));
     if (level!==laneLevel) {
-      for (const {paths,curves} of overviewLanes) for (const path of paths) path.setAttribute('d',curves[level]);
+      for (const {paths,curves} of overviewLanes) for (const path of paths) path.setAttribute('d',curves[level].d);
+      updateCrossings(map,level);
       laneLevel=level;
     }
   }
