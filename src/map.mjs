@@ -393,7 +393,7 @@ function drawReactions(parent) {
       const marker=s.annotationLayout && r.uncertain?'working':tone;
       const forwardShaft=svg('path',{d:forward,class:'shaft ' + tone, ...(part.to || part.toLocal ? {'marker-end':'url(#arrow-'+marker+')'} : {})},lanes);
       if (points) cacheOverviewLane([forwardShaft,forwardHalo],source,length,start,end,-gap,false,
-        {d:forward,points},{id,gaps,order:2*order+1,arrow:part.to || part.toLocal});
+        {d:forward,points},{id,gaps,part:i,order:2*order+1,startPool:part.from,endPool:part.to,arrow:part.to || part.toLocal});
       if (reversible) {
         const backTone = r.reverse || tone;
         const reversePoints=points ? [] : undefined;
@@ -402,7 +402,7 @@ function drawReactions(parent) {
         const reverseShaft=svg('path',{d:reverse,class:'shaft reverse ' + backTone,
           ...(!part.from ? {} : {'marker-end':'url(#arrow-'+backTone+')'})},reverseLayer);
         if (reversePoints) cacheOverviewLane([reverseShaft,reverseHalo],source,length,start,end,gap,true,
-          {d:reverse,points:reversePoints},{id,gaps,order:2*order,arrow:part.from});
+          {d:reverse,points:reversePoints},{id,gaps,part:i,order:2*order,startPool:part.to,endPool:part.from,arrow:part.from});
       }
     }
     for (const [cx,cy] of s.ports || []) {
