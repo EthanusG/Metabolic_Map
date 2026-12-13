@@ -7,6 +7,7 @@ import { formatATP, signedAmount as signed, summarizeRoute } from './route-summa
 import { dismissSuggestions, showSuggestions, handleSuggestionKey } from './suggestions.mjs';
 import { createPortraitSheet } from './portrait-sheet.mjs';
 import { structures } from './structures.mjs';
+import { wikipedia } from './wikipedia.mjs';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -429,6 +430,9 @@ const articles = {
     scs:'Succinyl-CoA_synthetase', sdh:'Succinate_dehydrogenase', fum:'Fumarase', mdh:'Malate_dehydrogenase',
   },
 };
+// The displayed name carries a verified article where one exists; the older
+// table above stays as the keyed fallback for the Stage 1 core entities.
+const wikipediaFor = (kind, id, name) => wikipedia[kind]?.[name] || articles[kind]?.[id];
 function reference(label,url) {
   return '<a class="meta-link" href="'+escape(url)+'" target="_blank" rel="noopener">'+escape(label)+' ↗</a>';
 }
@@ -503,7 +507,7 @@ function drawEntity(record) {
       ['Formula',p.formula && !p.unit?formatFormula(p.formula):''],
       ['Net charge',!p.unit?signed(p.charge):''],
       ['Molar mass',p.formula && !p.unit?molecularWeight(p.formula)+' g/mol':''],
-    ],articles.metabolite[p.chemical])+
+    ],wikipediaFor('metabolite',p.chemical,p.name))+
       detailAbout([role,profile.poolNotes?.[id]].filter(Boolean).join(' '))+
       drawStructure(p.chemical,p.name)+
       detailSection('Reactions',related.map(([id,r])=>reactionRow(id,compartments[r.location])).join(''),true);
@@ -522,7 +526,7 @@ function drawEntity(record) {
   return detailIntro([
     ['EC number',r.ec],['Direction',r.direction==='⇌'?'Reversible':'Forward'],
     ['Map role',directionLabels[r.tone]],['Bound state',cofactor?record.name:''],
-  ],cofactor?'Flavin_adenine_dinucleotide':articles.enzyme[reaction])+
+  ],cofactor?'Flavin_adenine_dinucleotide':wikipediaFor('enzyme',reaction,r.name))+
     detailAbout(r.description)+
     (cofactor?drawStructure(record.color,record.name):'')+
     detailSection('Reaction','<div class="equation">'+escape(equation(mappedTerms(r),r.direction,r.tone==='transport',r.boundStates))+'</div>')+
@@ -537,7 +541,7 @@ function drawRoute() {
   return detailIntro([
     ['Steps',String(stepCount)],['Route type',route.collection?'Branches':isCycle(id)?'Cycle':'Linear'],
     ['Map role',directionLabels[routeTone(id)]],
-  ],articles.pathway[id])+
+  ],wikipediaFor('pathway',id,route.name))+
     detailAbout(route.note)+
     (route.summary!==false && netEquation?detailSection('Net reaction','<div class="equation">'+escape(netEquation)+'</div>'):'')+
     (route.summary!==false && atpEquivalent?detailSection('Energy and redox','<dl>'+
