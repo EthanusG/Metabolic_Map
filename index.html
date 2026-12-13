@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="An interactive atlas of metabolic pathways across cell types.">
+  <title>Metabolic Map</title>
+  <link rel="stylesheet" href="./src/style.css?v=cell-profiles">
+  <script type="module" src="./src/app.mjs?v=cell-profiles"></script>
+</head>
+<body>
+  <main id="atlas">
+    <svg id="map" aria-label="Metabolic map of a human hepatocyte" tabindex="0">
+      <desc>Explore the metabolic network of the selected cell. Use the arrow keys to pan, plus and minus to zoom, and zero to fit.</desc>
+      <g id="world"></g>
+    </svg>
+    <div id="navigation">
+      <aside id="sidebar" class="material" aria-label="Map sidebar">
+        <header class="sidebar-header">
+          <h1>Metabolic Map</h1>
+          <button type="button" id="hide-panel" class="icon quiet" aria-label="Retract sidebar" aria-controls="navigation" aria-expanded="true" data-icon="sidebar"></button>
+        </header>
+        <div class="sidebar-scroll">
+          <nav class="sidebar-nav" aria-label="Map navigation">
+            <button type="button" id="open-search" title="Search" aria-controls="detail-pane" aria-expanded="false"><span data-icon="search"></span><span class="rail-label">Search</span></button>
+            <button type="button" id="directions" title="Directions" aria-controls="detail-pane" aria-expanded="false"><span data-icon="directions"></span><span class="rail-label">Directions</span></button>
+          </nav>
+          <section class="sidebar-section" aria-labelledby="open-recents">
+            <button type="button" id="open-recents" title="Recents" class="section-button" aria-controls="detail-pane" aria-expanded="false"><span class="rail-label">Recents</span><span class="recents-chevron" data-icon="next"></span><span class="recents-glyph" data-icon="history"></span></button>
+            <div id="recent-preview"></div>
+          </section>
+          <section class="sidebar-section" aria-labelledby="compartments-title">
+            <h2 id="compartments-title" class="rail-label">Compartments</h2>
+            <div id="region-links"></div>
+          </section>
+        </div>
+        <footer class="sidebar-footer">
+          <button type="button" id="legend" title="Map key" class="text-button" aria-controls="popover" aria-expanded="false"><span data-icon="legend"></span><span class="rail-label">Map key</span></button>
+        </footer>
+      </aside>
+      <aside id="detail-pane" class="material" aria-labelledby="pane-title" aria-hidden="true" inert>
+        <header class="pane-header">
+          <button type="button" id="back-pane" class="icon pane-button" aria-label="Go back" data-icon="back" hidden></button>
+          <div class="pane-heading"><p id="pane-eyebrow" hidden></p><h2 id="pane-title" tabindex="-1"></h2></div>
+          <button type="button" id="close-pane" class="icon pane-button" aria-label="Close details" data-icon="close"></button>
+        </header>
+        <div id="search-fields" hidden>
+          <form id="search-form" role="search" autocomplete="off">
+            <span data-icon="search" aria-hidden="true"></span>
+            <input id="search" type="search" aria-label="Search the map" placeholder="Search the map" spellcheck="false"
+              role="combobox" aria-autocomplete="list" aria-controls="search-results" aria-expanded="false">
+            <button id="clear-search" class="icon quiet" type="button" aria-label="Clear search" data-icon="close" hidden></button>
+            <div id="search-results" class="grouped-list suggestion-list" role="listbox" aria-label="Map matches" hidden></div>
+          </form>
+        </div>
+        <div id="panel-content" class="panel-content"></div>
+      </aside>
+      <div id="sheet-handle" role="slider" tabindex="0" aria-label="Panel height" aria-orientation="vertical"
+        aria-valuemin="0" aria-valuemax="2" aria-valuenow="0" aria-valuetext="Compact" aria-controls="sidebar" hidden></div>
+    </div>
+    <div class="right-controls">
+      <div class="material control-rail" role="group" aria-label="Map settings">
+        <button type="button" id="context" class="icon" aria-label="Cell context" title="Cell context" aria-controls="popover" aria-expanded="false" data-icon="cell"></button>
+        <button type="button" id="appearance" class="icon" aria-label="Switch appearance" data-icon="moon"></button>
+      </div>
+      <button type="button" id="fit" class="material icon control-rail" aria-label="Fit to network" title="Fit to network (0)" data-icon="fit"></button>
+    </div>
+    <div class="map-controls material control-rail" role="group" aria-label="Map zoom">
+      <button type="button" id="zoom-in" class="icon" aria-label="Zoom in" title="Zoom in (+)" data-icon="plus"></button>
+      <button type="button" id="zoom-out" class="icon" aria-label="Zoom out" title="Zoom out (−)" data-icon="minus"></button>
+    </div>
+    <div id="popover" class="material popover" inert></div>
+    <div id="announcement" class="sr-only" role="status" aria-live="polite"></div>
+  </main>
+</body>
+</html>

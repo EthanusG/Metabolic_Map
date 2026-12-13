@@ -1,0 +1,1909 @@
+{
+  "aacoa": {
+    "chebi": "CHEBI:57286",
+    "width": 144,
+    "height": 52,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "aasa": {
+    "chebi": "CHEBI:17917",
+    "width": 186,
+    "height": 79
+  },
+  "acac": {
+    "chebi": "CHEBI:13705",
+    "width": 106,
+    "height": 51
+  },
+  "acetaldehyde": {
+    "chebi": "CHEBI:15343",
+    "width": 52,
+    "height": 20
+  },
+  "acetate": {
+    "chebi": "CHEBI:30089",
+    "width": 55,
+    "height": 55
+  },
+  "acetone": {
+    "chebi": "CHEBI:15347",
+    "width": 47,
+    "height": 51
+  },
+  "aconitate": {
+    "chebi": "CHEBI:16383",
+    "width": 138,
+    "height": 116
+  },
+  "adenine": {
+    "chebi": "CHEBI:16708",
+    "width": 97,
+    "height": 99
+  },
+  "adenosine": {
+    "chebi": "CHEBI:16335",
+    "width": 245,
+    "height": 91
+  },
+  "adenylosuc": {
+    "chebi": "CHEBI:57567",
+    "width": 381,
+    "height": 94
+  },
+  "aicar": {
+    "chebi": "CHEBI:58475",
+    "width": 290,
+    "height": 92
+  },
+  "aminoadipate": {
+    "chebi": "CHEBI:58672",
+    "width": 182,
+    "height": 77
+  },
+  "aminomuconate": {
+    "chebi": "CHEBI:189700",
+    "width": 169,
+    "height": 72
+  },
+  "ammonium": {
+    "chebi": "CHEBI:28938",
+    "width": 19,
+    "height": 12
+  },
+  "ams": {
+    "chebi": "CHEBI:57495",
+    "width": 164,
+    "height": 75
+  },
+  "anthran3": {
+    "chebi": "CHEBI:36559",
+    "width": 130,
+    "height": 86
+  },
+  "arg": {
+    "chebi": "CHEBI:32682",
+    "width": 220,
+    "height": 80
+  },
+  "argininosuc": {
+    "chebi": "CHEBI:57472",
+    "width": 307,
+    "height": 81
+  },
+  "asn": {
+    "chebi": "CHEBI:58048",
+    "width": 142,
+    "height": 74
+  },
+  "asp": {
+    "chebi": "CHEBI:29991",
+    "width": 130,
+    "height": 74
+  },
+  "baib": {
+    "chebi": "CHEBI:57731",
+    "width": 119,
+    "height": 68
+  },
+  "bala": {
+    "chebi": "CHEBI:57966",
+    "width": 121,
+    "height": 54
+  },
+  "bh2": {
+    "chebi": "CHEBI:43029",
+    "width": 216,
+    "height": 109
+  },
+  "bh4": {
+    "chebi": "CHEBI:59560",
+    "width": 216,
+    "height": 109
+  },
+  "bhb": {
+    "chebi": "CHEBI:10983",
+    "width": 107,
+    "height": 51
+  },
+  "bile712ketone": {
+    "chebi": "CHEBI:2288",
+    "width": 347,
+    "height": 124
+  },
+  "bile712triol": {
+    "chebi": "CHEBI:16496",
+    "width": 355,
+    "height": 124
+  },
+  "bile7diol": {
+    "chebi": "CHEBI:28047",
+    "width": 356,
+    "height": 114
+  },
+  "bile7ketone": {
+    "chebi": "CHEBI:2290",
+    "width": 348,
+    "height": 114
+  },
+  "c15Coa": {
+    "chebi": "CHEBI:74309",
+    "width": 424,
+    "height": 53,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "c17Coa": {
+    "chebi": "CHEBI:74307",
+    "width": 475,
+    "height": 52,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "cair": {
+    "chebi": "CHEBI:58564",
+    "width": 282,
+    "height": 92
+  },
+  "carnitine": {
+    "chebi": "CHEBI:16347",
+    "width": 152,
+    "height": 51
+  },
+  "casp": {
+    "chebi": "CHEBI:32814",
+    "width": 171,
+    "height": 74
+  },
+  "cdcaCoa": {
+    "chebi": "CHEBI:62989",
+    "width": 384,
+    "height": 113,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "cdp": {
+    "chebi": "CHEBI:58069",
+    "width": 323,
+    "height": 114
+  },
+  "cdpcholine": {
+    "chebi": "CHEBI:58779",
+    "width": 218,
+    "height": 104,
+    "description": "Cyd abbreviates cytidine. The diphosphate linkage is shown."
+  },
+  "cdpeth": {
+    "chebi": "CHEBI:57876",
+    "width": 210,
+    "height": 93,
+    "description": "Cyd abbreviates cytidine. The diphosphate linkage is shown."
+  },
+  "cer16": {
+    "chebi": "CHEBI:72959",
+    "width": 511,
+    "height": 96,
+    "description": "C₁₅H₃₁ abbreviates each saturated palmitoyl chain beyond its carbonyl."
+  },
+  "chol712one": {
+    "chebi": "CHEBI:28477",
+    "width": 347,
+    "height": 124
+  },
+  "chol7one": {
+    "chebi": "CHEBI:17899",
+    "width": 348,
+    "height": 114
+  },
+  "cholateCoa": {
+    "chebi": "CHEBI:57373",
+    "width": 384,
+    "height": 130,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "cholesterol": {
+    "chebi": "CHEBI:16113",
+    "width": 356,
+    "height": 88
+  },
+  "cholesterylPalm": {
+    "chebi": "CHEBI:3663",
+    "width": 420,
+    "height": 92,
+    "description": "C₁₅H₃₁ abbreviates each saturated palmitoyl chain beyond its carbonyl."
+  },
+  "choline": {
+    "chebi": "CHEBI:15354",
+    "width": 108,
+    "height": 45
+  },
+  "citrulline": {
+    "chebi": "CHEBI:57743",
+    "width": 220,
+    "height": 80
+  },
+  "cmp": {
+    "chebi": "CHEBI:60377",
+    "width": 278,
+    "height": 112
+  },
+  "cp": {
+    "chebi": "CHEBI:58228",
+    "width": 118,
+    "height": 61
+  },
+  "crotonylCoa": {
+    "chebi": "CHEBI:57332",
+    "width": 146,
+    "height": 54,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "ctp": {
+    "chebi": "CHEBI:37563",
+    "width": 382,
+    "height": 116
+  },
+  "cys": {
+    "chebi": "CHEBI:35235",
+    "width": 114,
+    "height": 72
+  },
+  "cystath": {
+    "chebi": "CHEBI:58161",
+    "width": 233,
+    "height": 85
+  },
+  "cysteineSulfin": {
+    "chebi": "CHEBI:61085",
+    "width": 130,
+    "height": 74
+  },
+  "cytidine": {
+    "chebi": "CHEBI:17562",
+    "width": 235,
+    "height": 108
+  },
+  "dadp": {
+    "chebi": "CHEBI:57667",
+    "width": 338,
+    "height": 101
+  },
+  "dag": {
+    "chebi": "CHEBI:82929",
+    "width": 223,
+    "height": 89,
+    "description": "C₁₅H₃₁ abbreviates each saturated palmitoyl chain beyond its carbonyl."
+  },
+  "datp": {
+    "chebi": "CHEBI:61404",
+    "width": 391,
+    "height": 105
+  },
+  "dcdp": {
+    "chebi": "CHEBI:58593",
+    "width": 323,
+    "height": 110
+  },
+  "dctp": {
+    "chebi": "CHEBI:61481",
+    "width": 382,
+    "height": 116
+  },
+  "dehydrodesmosterol": {
+    "chebi": "CHEBI:27910",
+    "width": 356,
+    "height": 88
+  },
+  "dehydrolathosterol": {
+    "chebi": "CHEBI:16290",
+    "width": 356,
+    "height": 88
+  },
+  "demethyllanosterol": {
+    "chebi": "CHEBI:18364",
+    "width": 355,
+    "height": 91
+  },
+  "deoxyribose1p": {
+    "chebi": "CHEBI:58576",
+    "width": 181,
+    "height": 74
+  },
+  "deoxyribose5p": {
+    "chebi": "CHEBI:62877",
+    "width": 191,
+    "height": 82
+  },
+  "desmosterol": {
+    "chebi": "CHEBI:17737",
+    "width": 356,
+    "height": 88
+  },
+  "dgdp": {
+    "chebi": "CHEBI:58595",
+    "width": 334,
+    "height": 118
+  },
+  "dgtp": {
+    "chebi": "CHEBI:61429",
+    "width": 381,
+    "height": 117
+  },
+  "dhca": {
+    "chebi": "CHEBI:58750",
+    "width": 387,
+    "height": 113
+  },
+  "dhcaCoa": {
+    "chebi": "CHEBI:58752",
+    "width": 434,
+    "height": 117,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "dhcaEnoyl": {
+    "chebi": "CHEBI:87700",
+    "width": 434,
+    "height": 117,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "dhcer16": {
+    "chebi": "CHEBI:67042",
+    "width": 511,
+    "height": 96,
+    "description": "C₁₅H₃₁ abbreviates each saturated palmitoyl chain beyond its carbonyl."
+  },
+  "dhf": {
+    "chebi": "CHEBI:57451",
+    "width": 346,
+    "height": 116,
+    "description": "Glu abbreviates the L-glutamate residue. The pteridine ring and its one-carbon substitution are shown."
+  },
+  "dhor": {
+    "chebi": "CHEBI:30864",
+    "width": 118,
+    "height": 107
+  },
+  "dhthymine": {
+    "chebi": "CHEBI:27468",
+    "width": 114,
+    "height": 73
+  },
+  "dhuracil": {
+    "chebi": "CHEBI:15901",
+    "width": 106,
+    "height": 70
+  },
+  "dmapp": {
+    "chebi": "CHEBI:57623",
+    "width": 202,
+    "height": 80
+  },
+  "dmmcoa": {
+    "chebi": "CHEBI:57327",
+    "width": 153,
+    "height": 78,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "dtdp": {
+    "chebi": "CHEBI:58369",
+    "width": 314,
+    "height": 112
+  },
+  "dtmp": {
+    "chebi": "CHEBI:63528",
+    "width": 270,
+    "height": 105
+  },
+  "dttp": {
+    "chebi": "CHEBI:37568",
+    "width": 373,
+    "height": 116
+  },
+  "dudp": {
+    "chebi": "CHEBI:60471",
+    "width": 315,
+    "height": 110
+  },
+  "dump": {
+    "chebi": "CHEBI:246422",
+    "width": 266,
+    "height": 102
+  },
+  "dutp": {
+    "chebi": "CHEBI:61555",
+    "width": 374,
+    "height": 116
+  },
+  "e4p": {
+    "chebi": "CHEBI:16897",
+    "width": 179,
+    "height": 80
+  },
+  "enoyl16": {
+    "chebi": "CHEBI:61526",
+    "width": 450,
+    "height": 53,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "ethanolamine": {
+    "chebi": "CHEBI:57603",
+    "width": 103,
+    "height": 17
+  },
+  "f1p": {
+    "chebi": "CHEBI:58674",
+    "width": 210,
+    "height": 82
+  },
+  "f26bp": {
+    "chebi": "CHEBI:58579",
+    "width": 231,
+    "height": 107
+  },
+  "faicar": {
+    "chebi": "CHEBI:58467",
+    "width": 289,
+    "height": 123
+  },
+  "fatty": {
+    "chebi": "CHEBI:7896",
+    "width": 403,
+    "height": 51
+  },
+  "fgam": {
+    "chebi": "CHEBI:58478",
+    "width": 302,
+    "height": 81
+  },
+  "fgar": {
+    "chebi": "CHEBI:58426",
+    "width": 302,
+    "height": 81
+  },
+  "figlu": {
+    "chebi": "CHEBI:18327",
+    "width": 186,
+    "height": 86
+  },
+  "formate": {
+    "chebi": "CHEBI:15740",
+    "width": 55,
+    "height": 20
+  },
+  "formiminoTHF": {
+    "chebi": "CHEBI:57456",
+    "width": 337,
+    "height": 121,
+    "description": "Glu abbreviates the L-glutamate residue. The pteridine ring and its one-carbon substitution are shown."
+  },
+  "fpp": {
+    "chebi": "CHEBI:175763",
+    "width": 400,
+    "height": 86
+  },
+  "fructose": {
+    "chebi": "CHEBI:28645",
+    "width": 167,
+    "height": 82
+  },
+  "fthf": {
+    "chebi": "CHEBI:57454",
+    "width": 346,
+    "height": 132,
+    "description": "Glu abbreviates the L-glutamate residue. The pteridine ring and its one-carbon substitution are shown."
+  },
+  "g1p": {
+    "chebi": "CHEBI:58601",
+    "width": 172,
+    "height": 118
+  },
+  "gal1p": {
+    "chebi": "CHEBI:58336",
+    "width": 172,
+    "height": 118
+  },
+  "galactose": {
+    "chebi": "CHEBI:28061",
+    "width": 152,
+    "height": 111
+  },
+  "gar": {
+    "chebi": "CHEBI:24367",
+    "width": 266,
+    "height": 82
+  },
+  "gln": {
+    "chebi": "CHEBI:58359",
+    "width": 171,
+    "height": 80
+  },
+  "glutarylcoa": {
+    "chebi": "CHEBI:57378",
+    "width": 203,
+    "height": 52,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "gly": {
+    "chebi": "CHEBI:57305",
+    "width": 97,
+    "height": 51
+  },
+  "glycdca": {
+    "chebi": "CHEBI:36252",
+    "width": 413,
+    "height": 118
+  },
+  "glyceraldehyde": {
+    "chebi": "CHEBI:17378",
+    "width": 113,
+    "height": 46
+  },
+  "glycerol": {
+    "chebi": "CHEBI:17754",
+    "width": 121,
+    "height": 46
+  },
+  "glycerol3p": {
+    "chebi": "CHEBI:57597",
+    "width": 166,
+    "height": 66
+  },
+  "glycholate": {
+    "chebi": "CHEBI:29746",
+    "width": 413,
+    "height": 124
+  },
+  "gmp": {
+    "chebi": "CHEBI:58115",
+    "width": 282,
+    "height": 119
+  },
+  "gpp": {
+    "chebi": "CHEBI:58057",
+    "width": 301,
+    "height": 84
+  },
+  "gsa": {
+    "chebi": "CHEBI:58066",
+    "width": 158,
+    "height": 78
+  },
+  "guanosine": {
+    "chebi": "CHEBI:16750",
+    "width": 239,
+    "height": 120
+  },
+  "heptadecanoate": {
+    "chebi": "CHEBI:32366",
+    "width": 427,
+    "height": 51
+  },
+  "hga": {
+    "chebi": "CHEBI:16169",
+    "width": 163,
+    "height": 65
+  },
+  "hiba": {
+    "chebi": "CHEBI:62638",
+    "width": 115,
+    "height": 68
+  },
+  "hibcoa": {
+    "chebi": "CHEBI:62611",
+    "width": 157,
+    "height": 72,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "histidine": {
+    "chebi": "CHEBI:57595",
+    "width": 153,
+    "height": 74
+  },
+  "hmgcoa": {
+    "chebi": "CHEBI:43074",
+    "width": 203,
+    "height": 54,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "homocys": {
+    "chebi": "CHEBI:58199",
+    "width": 141,
+    "height": 78
+  },
+  "hpp": {
+    "chebi": "CHEBI:36242",
+    "width": 193,
+    "height": 69
+  },
+  "hydroxycholesterol": {
+    "chebi": "CHEBI:17500",
+    "width": 356,
+    "height": 114
+  },
+  "hypotaurine": {
+    "chebi": "CHEBI:57853",
+    "width": 121,
+    "height": 54
+  },
+  "imidazoloneProp": {
+    "chebi": "CHEBI:77893",
+    "width": 166,
+    "height": 80
+  },
+  "imp": {
+    "chebi": "CHEBI:58053",
+    "width": 282,
+    "height": 95
+  },
+  "inosine": {
+    "chebi": "CHEBI:17596",
+    "width": 241,
+    "height": 91
+  },
+  "inositol": {
+    "chebi": "CHEBI:17268",
+    "width": 134,
+    "height": 117
+  },
+  "ipp": {
+    "chebi": "CHEBI:128769",
+    "width": 202,
+    "height": 80
+  },
+  "isobcoa": {
+    "chebi": "CHEBI:57338",
+    "width": 117,
+    "height": 70,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "isovcoa": {
+    "chebi": "CHEBI:57345",
+    "width": 144,
+    "height": 52,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "kb": {
+    "chebi": "CHEBI:16763",
+    "width": 104,
+    "height": 72
+  },
+  "kembcoa": {
+    "chebi": "CHEBI:57335",
+    "width": 145,
+    "height": 78,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "ketoacyl16": {
+    "chebi": "CHEBI:57349",
+    "width": 450,
+    "height": 54,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "ketosphinganine": {
+    "chebi": "CHEBI:58299",
+    "width": 456,
+    "height": 79
+  },
+  "kic": {
+    "chebi": "CHEBI:17865",
+    "width": 127,
+    "height": 74
+  },
+  "kiv": {
+    "chebi": "CHEBI:11851",
+    "width": 106,
+    "height": 79
+  },
+  "kmv": {
+    "chebi": "CHEBI:35146",
+    "width": 131,
+    "height": 80
+  },
+  "kyn": {
+    "chebi": "CHEBI:57959",
+    "width": 180,
+    "height": 93
+  },
+  "kyn3": {
+    "chebi": "CHEBI:58125",
+    "width": 212,
+    "height": 89
+  },
+  "kynFormyl": {
+    "chebi": "CHEBI:58629",
+    "width": 186,
+    "height": 128
+  },
+  "lanosterol": {
+    "chebi": "CHEBI:16521",
+    "width": 355,
+    "height": 92
+  },
+  "lmmcoa": {
+    "chebi": "CHEBI:57326",
+    "width": 153,
+    "height": 78,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "lpa": {
+    "chebi": "CHEBI:63582",
+    "width": 226,
+    "height": 82,
+    "description": "C₁₅H₃₁ abbreviates each saturated palmitoyl chain beyond its carbonyl."
+  },
+  "lys": {
+    "chebi": "CHEBI:32551",
+    "width": 196,
+    "height": 79
+  },
+  "malcoa": {
+    "chebi": "CHEBI:57384",
+    "width": 152,
+    "height": 53,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "mbcoa": {
+    "chebi": "CHEBI:88166",
+    "width": 145,
+    "height": 72,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "mcro": {
+    "chebi": "CHEBI:57337",
+    "width": 135,
+    "height": 59,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "methacoa": {
+    "chebi": "CHEBI:62500",
+    "width": 117,
+    "height": 70,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "methenylTHF": {
+    "chebi": "CHEBI:57455",
+    "width": 322,
+    "height": 113,
+    "description": "Glu abbreviates the L-glutamate residue. The pteridine ring and its one-carbon substitution are shown."
+  },
+  "methionine": {
+    "chebi": "CHEBI:57844",
+    "width": 155,
+    "height": 78
+  },
+  "methylTHF": {
+    "chebi": "CHEBI:18608",
+    "width": 346,
+    "height": 115,
+    "description": "Glu abbreviates the L-glutamate residue. The pteridine ring and its one-carbon substitution are shown."
+  },
+  "methylzymosterol": {
+    "chebi": "CHEBI:1949",
+    "width": 355,
+    "height": 90
+  },
+  "mevalonate": {
+    "chebi": "CHEBI:36464",
+    "width": 167,
+    "height": 52
+  },
+  "mgca": {
+    "chebi": "CHEBI:57346",
+    "width": 203,
+    "height": 53,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "mmsa": {
+    "chebi": "CHEBI:141212",
+    "width": 107,
+    "height": 68
+  },
+  "mmsaS": {
+    "chebi": "CHEBI:62413",
+    "width": 107,
+    "height": 68
+  },
+  "msa": {
+    "chebi": "CHEBI:33190",
+    "width": 108,
+    "height": 54
+  },
+  "mthf": {
+    "chebi": "CHEBI:15636",
+    "width": 322,
+    "height": 113,
+    "description": "Glu abbreviates the L-glutamate residue. The pteridine ring and its one-carbon substitution are shown."
+  },
+  "mv5p": {
+    "chebi": "CHEBI:82773",
+    "width": 152,
+    "height": 102
+  },
+  "mv5pp": {
+    "chebi": "CHEBI:57557",
+    "width": 255,
+    "height": 84
+  },
+  "myrcoa": {
+    "chebi": "CHEBI:57385",
+    "width": 399,
+    "height": 53,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "myristate": {
+    "chebi": "CHEBI:30807",
+    "width": 353,
+    "height": 51
+  },
+  "naad": {
+    "chebi": "CHEBI:58437",
+    "width": 541,
+    "height": 133
+  },
+  "nag": {
+    "chebi": "CHEBI:44337",
+    "width": 175,
+    "height": 83
+  },
+  "namn": {
+    "chebi": "CHEBI:57502",
+    "width": 284,
+    "height": 99
+  },
+  "ncbai": {
+    "chebi": "CHEBI:74414",
+    "width": 171,
+    "height": 76
+  },
+  "ncbala": {
+    "chebi": "CHEBI:11892",
+    "width": 171,
+    "height": 59
+  },
+  "o2": {
+    "chebi": "CHEBI:15379",
+    "width": 35,
+    "height": 8
+  },
+  "odd15Car": {
+    "chebi": "CHEBI:131886",
+    "width": 426,
+    "height": 52,
+    "description": "Carn abbreviates L-carnitine. Its acyl ester bond is shown."
+  },
+  "odd17Car": {
+    "chebi": "CHEBI:131887",
+    "width": 476,
+    "height": 52,
+    "description": "Carn abbreviates L-carnitine. Its acyl ester bond is shown."
+  },
+  "ohacyl16": {
+    "chebi": "CHEBI:62613",
+    "width": 450,
+    "height": 54,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "ohmbcoa": {
+    "chebi": "CHEBI:57312",
+    "width": 146,
+    "height": 78,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "oleoylcoa": {
+    "chebi": "CHEBI:57387",
+    "width": 501,
+    "height": 53,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "omp": {
+    "chebi": "CHEBI:57538",
+    "width": 254,
+    "height": 149
+  },
+  "orn": {
+    "chebi": "CHEBI:46911",
+    "width": 171,
+    "height": 78
+  },
+  "orotate": {
+    "chebi": "CHEBI:30839",
+    "width": 122,
+    "height": 107
+  },
+  "oxidosqualene": {
+    "chebi": "CHEBI:78662",
+    "width": 574,
+    "height": 74
+  },
+  "oxoadipate": {
+    "chebi": "CHEBI:57499",
+    "width": 182,
+    "height": 77
+  },
+  "p5c": {
+    "chebi": "CHEBI:17388",
+    "width": 94,
+    "height": 57
+  },
+  "pa": {
+    "chebi": "CHEBI:77446",
+    "width": 238,
+    "height": 135,
+    "description": "C₁₅H₃₁ abbreviates each saturated palmitoyl chain beyond its carbonyl."
+  },
+  "palmcar": {
+    "chebi": "CHEBI:17490",
+    "width": 451,
+    "height": 53,
+    "description": "Carn abbreviates L-carnitine. Its acyl ester bond is shown."
+  },
+  "palmcoa": {
+    "chebi": "CHEBI:57379",
+    "width": 450,
+    "height": 53,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "pc16": {
+    "chebi": "CHEBI:72999",
+    "width": 307,
+    "height": 139,
+    "description": "C₁₅H₃₁ abbreviates each saturated palmitoyl chain beyond its carbonyl."
+  },
+  "pe16": {
+    "chebi": "CHEBI:73127",
+    "width": 286,
+    "height": 140,
+    "description": "C₁₅H₃₁ abbreviates each saturated palmitoyl chain beyond its carbonyl."
+  },
+  "pentadecanoate": {
+    "chebi": "CHEBI:78795",
+    "width": 378,
+    "height": 51
+  },
+  "peroxide": {
+    "chebi": "CHEBI:16240",
+    "width": 51,
+    "height": 8
+  },
+  "peth": {
+    "chebi": "CHEBI:58190",
+    "width": 143,
+    "height": 59
+  },
+  "phe": {
+    "chebi": "CHEBI:58095",
+    "width": 158,
+    "height": 71
+  },
+  "phosphocholine": {
+    "chebi": "CHEBI:295975",
+    "width": 150,
+    "height": 56
+  },
+  "phosphohydroxypyruvate": {
+    "chebi": "CHEBI:18110",
+    "width": 157,
+    "height": 80
+  },
+  "phosphoserine": {
+    "chebi": "CHEBI:57524",
+    "width": 161,
+    "height": 80
+  },
+  "prcoa": {
+    "chebi": "CHEBI:57392",
+    "width": 120,
+    "height": 52,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "pro": {
+    "chebi": "CHEBI:60039",
+    "width": 94,
+    "height": 68
+  },
+  "quinolinate": {
+    "chebi": "CHEBI:29959",
+    "width": 102,
+    "height": 122
+  },
+  "rib1p": {
+    "chebi": "CHEBI:57720",
+    "width": 181,
+    "height": 75
+  },
+  "s7p": {
+    "chebi": "CHEBI:57483",
+    "width": 263,
+    "height": 83
+  },
+  "saccharopine": {
+    "chebi": "CHEBI:57951",
+    "width": 308,
+    "height": 95
+  },
+  "sah": {
+    "chebi": "CHEBI:57856",
+    "width": 365,
+    "height": 91
+  },
+  "saicar": {
+    "chebi": "CHEBI:58443",
+    "width": 338,
+    "height": 143
+  },
+  "sam": {
+    "chebi": "CHEBI:59789",
+    "width": 365,
+    "height": 90
+  },
+  "ser": {
+    "chebi": "CHEBI:33384",
+    "width": 115,
+    "height": 72
+  },
+  "sm16": {
+    "chebi": "CHEBI:78646",
+    "width": 568,
+    "height": 191,
+    "description": "C₁₅H₃₁ abbreviates each saturated palmitoyl chain beyond its carbonyl."
+  },
+  "sphinganine": {
+    "chebi": "CHEBI:57817",
+    "width": 456,
+    "height": 83
+  },
+  "squalene": {
+    "chebi": "CHEBI:15440",
+    "width": 567,
+    "height": 66
+  },
+  "stearcoa": {
+    "chebi": "CHEBI:57394",
+    "width": 501,
+    "height": 53,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "sterol29triene": {
+    "chebi": "CHEBI:17813",
+    "width": 355,
+    "height": 91
+  },
+  "tag": {
+    "chebi": "CHEBI:77393",
+    "width": 250,
+    "height": 134,
+    "description": "C₁₅H₃₁ abbreviates each saturated palmitoyl chain beyond its carbonyl."
+  },
+  "taucdca": {
+    "chebi": "CHEBI:9407",
+    "width": 439,
+    "height": 113
+  },
+  "taucholate": {
+    "chebi": "CHEBI:36257",
+    "width": 439,
+    "height": 125
+  },
+  "taurine": {
+    "chebi": "CHEBI:507393",
+    "width": 125,
+    "height": 61
+  },
+  "thca": {
+    "chebi": "CHEBI:85674",
+    "width": 387,
+    "height": 124
+  },
+  "thcaCoa": {
+    "chebi": "CHEBI:63001",
+    "width": 434,
+    "height": 128,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "thcaEnoyl": {
+    "chebi": "CHEBI:59879",
+    "width": 434,
+    "height": 128,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "thf": {
+    "chebi": "CHEBI:57453",
+    "width": 346,
+    "height": 116,
+    "description": "Glu abbreviates the L-glutamate residue. The pteridine ring and its one-carbon substitution are shown."
+  },
+  "thr": {
+    "chebi": "CHEBI:57926",
+    "width": 107,
+    "height": 79
+  },
+  "thymidine": {
+    "chebi": "CHEBI:17748",
+    "width": 231,
+    "height": 97
+  },
+  "thymine": {
+    "chebi": "CHEBI:17821",
+    "width": 122,
+    "height": 73
+  },
+  "trp": {
+    "chebi": "CHEBI:57912",
+    "width": 160,
+    "height": 92
+  },
+  "tyr": {
+    "chebi": "CHEBI:58315",
+    "width": 197,
+    "height": 73
+  },
+  "udp": {
+    "chebi": "CHEBI:58223",
+    "width": 314,
+    "height": 114
+  },
+  "udpgal": {
+    "chebi": "CHEBI:58439",
+    "width": 235,
+    "height": 141,
+    "description": "Urd abbreviates uridine. The diphosphate linkage is shown."
+  },
+  "udpglc": {
+    "chebi": "CHEBI:58367",
+    "width": 235,
+    "height": 141,
+    "description": "Urd abbreviates uridine. The diphosphate linkage is shown."
+  },
+  "ump": {
+    "chebi": "CHEBI:57865",
+    "width": 266,
+    "height": 112
+  },
+  "uracil": {
+    "chebi": "CHEBI:17568",
+    "width": 121,
+    "height": 61
+  },
+  "urea": {
+    "chebi": "CHEBI:16199",
+    "width": 69,
+    "height": 56
+  },
+  "uridine": {
+    "chebi": "CHEBI:16704",
+    "width": 230,
+    "height": 108
+  },
+  "urocanate": {
+    "chebi": "CHEBI:27247",
+    "width": 145,
+    "height": 62
+  },
+  "utp": {
+    "chebi": "CHEBI:46398",
+    "width": 373,
+    "height": 116
+  },
+  "x5p": {
+    "chebi": "CHEBI:57737",
+    "width": 215,
+    "height": 81
+  },
+  "xan": {
+    "chebi": "CHEBI:48517",
+    "width": 132,
+    "height": 104
+  },
+  "xmp": {
+    "chebi": "CHEBI:57464",
+    "width": 282,
+    "height": 119
+  },
+  "zymosterol": {
+    "chebi": "CHEBI:18252",
+    "width": 356,
+    "height": 88
+  },
+  "acms": {
+    "chebi": "CHEBI:994",
+    "width": 154,
+    "height": 117
+  },
+  "guanine": {
+    "chebi": "CHEBI:16235",
+    "width": 137,
+    "height": 101
+  },
+  "hypox": {
+    "chebi": "CHEBI:17368",
+    "width": 105,
+    "height": 90
+  },
+  "pg16": {
+    "chebi": "CHEBI:72829",
+    "width": 320,
+    "height": 140,
+    "description": "C₁₅H₃₁ abbreviates each saturated palmitoyl chain beyond its carbonyl."
+  },
+  "pi16": {
+    "chebi": "CHEBI:72835",
+    "width": 307,
+    "height": 145,
+    "description": "C₁₅H₃₁ abbreviates each saturated palmitoyl chain beyond its carbonyl."
+  },
+  "ps16": {
+    "chebi": "CHEBI:111515",
+    "width": 306,
+    "height": 136,
+    "description": "C₁₅H₃₁ abbreviates each saturated palmitoyl chain beyond its carbonyl."
+  },
+  "urate": {
+    "chebi": "CHEBI:62585",
+    "width": 155,
+    "height": 102
+  },
+  "acacp": {
+    "model": "acacp",
+    "width": 94,
+    "height": 52,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "acp": {
+    "model": "acp",
+    "width": 57,
+    "height": 8,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "butacp": {
+    "model": "butacp",
+    "width": 144,
+    "height": 54,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "c10sCoa": {
+    "model": "c10sCoa",
+    "width": 298,
+    "height": 53,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "c10trans2": {
+    "model": "c10trans2",
+    "width": 298,
+    "height": 53,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "c11Coa": {
+    "model": "c11Coa",
+    "width": 323,
+    "height": 53,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "c12sCoa": {
+    "model": "c12sCoa",
+    "width": 348,
+    "height": 53,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "c12trans2": {
+    "model": "c12trans2",
+    "width": 348,
+    "height": 53,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "c13Coa": {
+    "model": "c13Coa",
+    "width": 373,
+    "height": 53,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "c15ACP": {
+    "model": "c15ACP",
+    "width": 423,
+    "height": 53,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "c17ACP": {
+    "model": "c17ACP",
+    "width": 474,
+    "height": 52,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "c4sCoa": {
+    "model": "c4sCoa",
+    "width": 146,
+    "height": 54,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "c5ACP": {
+    "model": "c5ACP",
+    "width": 169,
+    "height": 53,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "c5Coa": {
+    "model": "c5Coa",
+    "width": 170,
+    "height": 53,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "c6sCoa": {
+    "model": "c6sCoa",
+    "width": 196,
+    "height": 54,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "c7Coa": {
+    "model": "c7Coa",
+    "width": 221,
+    "height": 53,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "c8sCoa": {
+    "model": "c8sCoa",
+    "width": 247,
+    "height": 53,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "c9Coa": {
+    "model": "c9Coa",
+    "width": 272,
+    "height": 53,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "enacp": {
+    "model": "enacp",
+    "width": 144,
+    "height": 54,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "enoylC5ACP": {
+    "model": "enoylC5ACP",
+    "width": 169,
+    "height": 53,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasC10ACP": {
+    "model": "fasC10ACP",
+    "width": 296,
+    "height": 53,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasC11ACP": {
+    "model": "fasC11ACP",
+    "width": 321,
+    "height": 53,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasC12ACP": {
+    "model": "fasC12ACP",
+    "width": 347,
+    "height": 53,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasC13ACP": {
+    "model": "fasC13ACP",
+    "width": 372,
+    "height": 53,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasC14ACP": {
+    "model": "fasC14ACP",
+    "width": 398,
+    "height": 53,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasC6ACP": {
+    "model": "fasC6ACP",
+    "width": 195,
+    "height": 54,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasC7ACP": {
+    "model": "fasC7ACP",
+    "width": 220,
+    "height": 53,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasC8ACP": {
+    "model": "fasC8ACP",
+    "width": 246,
+    "height": 53,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasC9ACP": {
+    "model": "fasC9ACP",
+    "width": 270,
+    "height": 53,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasEnoylC10ACP": {
+    "model": "fasEnoylC10ACP",
+    "width": 296,
+    "height": 53,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasEnoylC11ACP": {
+    "model": "fasEnoylC11ACP",
+    "width": 321,
+    "height": 53,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasEnoylC12ACP": {
+    "model": "fasEnoylC12ACP",
+    "width": 347,
+    "height": 53,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasEnoylC13ACP": {
+    "model": "fasEnoylC13ACP",
+    "width": 372,
+    "height": 53,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasEnoylC14ACP": {
+    "model": "fasEnoylC14ACP",
+    "width": 398,
+    "height": 53,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasEnoylC15ACP": {
+    "model": "fasEnoylC15ACP",
+    "width": 423,
+    "height": 53,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasEnoylC16ACP": {
+    "model": "fasEnoylC16ACP",
+    "width": 449,
+    "height": 53,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasEnoylC17ACP": {
+    "model": "fasEnoylC17ACP",
+    "width": 474,
+    "height": 52,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasEnoylC6ACP": {
+    "model": "fasEnoylC6ACP",
+    "width": 195,
+    "height": 54,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasEnoylC7ACP": {
+    "model": "fasEnoylC7ACP",
+    "width": 220,
+    "height": 53,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasEnoylC8ACP": {
+    "model": "fasEnoylC8ACP",
+    "width": 246,
+    "height": 53,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasEnoylC9ACP": {
+    "model": "fasEnoylC9ACP",
+    "width": 270,
+    "height": 53,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasHydroxyC10ACP": {
+    "model": "fasHydroxyC10ACP",
+    "width": 296,
+    "height": 56,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasHydroxyC11ACP": {
+    "model": "fasHydroxyC11ACP",
+    "width": 321,
+    "height": 55,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasHydroxyC12ACP": {
+    "model": "fasHydroxyC12ACP",
+    "width": 347,
+    "height": 55,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasHydroxyC13ACP": {
+    "model": "fasHydroxyC13ACP",
+    "width": 372,
+    "height": 55,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasHydroxyC14ACP": {
+    "model": "fasHydroxyC14ACP",
+    "width": 398,
+    "height": 55,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasHydroxyC15ACP": {
+    "model": "fasHydroxyC15ACP",
+    "width": 423,
+    "height": 54,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasHydroxyC16ACP": {
+    "model": "fasHydroxyC16ACP",
+    "width": 449,
+    "height": 54,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasHydroxyC17ACP": {
+    "model": "fasHydroxyC17ACP",
+    "width": 474,
+    "height": 54,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasHydroxyC6ACP": {
+    "model": "fasHydroxyC6ACP",
+    "width": 195,
+    "height": 56,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasHydroxyC7ACP": {
+    "model": "fasHydroxyC7ACP",
+    "width": 220,
+    "height": 55,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasHydroxyC8ACP": {
+    "model": "fasHydroxyC8ACP",
+    "width": 246,
+    "height": 57,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasHydroxyC9ACP": {
+    "model": "fasHydroxyC9ACP",
+    "width": 270,
+    "height": 55,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasKetoC10ACP": {
+    "model": "fasKetoC10ACP",
+    "width": 296,
+    "height": 56,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasKetoC11ACP": {
+    "model": "fasKetoC11ACP",
+    "width": 321,
+    "height": 55,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasKetoC12ACP": {
+    "model": "fasKetoC12ACP",
+    "width": 347,
+    "height": 55,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasKetoC13ACP": {
+    "model": "fasKetoC13ACP",
+    "width": 372,
+    "height": 55,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasKetoC14ACP": {
+    "model": "fasKetoC14ACP",
+    "width": 398,
+    "height": 55,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasKetoC15ACP": {
+    "model": "fasKetoC15ACP",
+    "width": 423,
+    "height": 54,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasKetoC16ACP": {
+    "model": "fasKetoC16ACP",
+    "width": 449,
+    "height": 54,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasKetoC17ACP": {
+    "model": "fasKetoC17ACP",
+    "width": 474,
+    "height": 54,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasKetoC6ACP": {
+    "model": "fasKetoC6ACP",
+    "width": 195,
+    "height": 56,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasKetoC7ACP": {
+    "model": "fasKetoC7ACP",
+    "width": 220,
+    "height": 55,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasKetoC8ACP": {
+    "model": "fasKetoC8ACP",
+    "width": 246,
+    "height": 57,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "fasKetoC9ACP": {
+    "model": "fasKetoC9ACP",
+    "width": 270,
+    "height": 55,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "hydroxyC4": {
+    "model": "hydroxyC4",
+    "width": 145,
+    "height": 52,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "hydroxyC5ACP": {
+    "model": "hydroxyC5ACP",
+    "width": 170,
+    "height": 52,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "ketoC5ACP": {
+    "model": "ketoC5ACP",
+    "width": 170,
+    "height": 52,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "ketoacp": {
+    "model": "ketoacp",
+    "width": 144,
+    "height": 52,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "malacp": {
+    "model": "malacp",
+    "width": 152,
+    "height": 53,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "oddC11Enoyl": {
+    "model": "oddC11Enoyl",
+    "width": 323,
+    "height": 53,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "oddC11Hydroxyacyl": {
+    "model": "oddC11Hydroxyacyl",
+    "width": 322,
+    "height": 55,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "oddC11Ketoacyl": {
+    "model": "oddC11Ketoacyl",
+    "width": 322,
+    "height": 55,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "oddC13Enoyl": {
+    "model": "oddC13Enoyl",
+    "width": 373,
+    "height": 53,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "oddC13Hydroxyacyl": {
+    "model": "oddC13Hydroxyacyl",
+    "width": 373,
+    "height": 55,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "oddC13Ketoacyl": {
+    "model": "oddC13Ketoacyl",
+    "width": 373,
+    "height": 55,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "oddC15Enoyl": {
+    "model": "oddC15Enoyl",
+    "width": 424,
+    "height": 53,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "oddC15Hydroxyacyl": {
+    "model": "oddC15Hydroxyacyl",
+    "width": 424,
+    "height": 54,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "oddC15Ketoacyl": {
+    "model": "oddC15Ketoacyl",
+    "width": 424,
+    "height": 54,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "oddC17Enoyl": {
+    "model": "oddC17Enoyl",
+    "width": 475,
+    "height": 52,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "oddC17Hydroxyacyl": {
+    "model": "oddC17Hydroxyacyl",
+    "width": 475,
+    "height": 54,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "oddC17Ketoacyl": {
+    "model": "oddC17Ketoacyl",
+    "width": 475,
+    "height": 54,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "oddC5Enoyl": {
+    "model": "oddC5Enoyl",
+    "width": 170,
+    "height": 53,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "oddC5Hydroxyacyl": {
+    "model": "oddC5Hydroxyacyl",
+    "width": 170,
+    "height": 52,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "oddC5Ketoacyl": {
+    "model": "oddC5Ketoacyl",
+    "width": 170,
+    "height": 52,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "oddC7Enoyl": {
+    "model": "oddC7Enoyl",
+    "width": 221,
+    "height": 53,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "oddC7Hydroxyacyl": {
+    "model": "oddC7Hydroxyacyl",
+    "width": 221,
+    "height": 55,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "oddC7Ketoacyl": {
+    "model": "oddC7Ketoacyl",
+    "width": 221,
+    "height": 55,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "oddC9Enoyl": {
+    "model": "oddC9Enoyl",
+    "width": 272,
+    "height": 53,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "oddC9Hydroxyacyl": {
+    "model": "oddC9Hydroxyacyl",
+    "width": 272,
+    "height": 55,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "oddC9Ketoacyl": {
+    "model": "oddC9Ketoacyl",
+    "width": 272,
+    "height": 55,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "ohacp": {
+    "model": "ohacp",
+    "width": 146,
+    "height": 52,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "palacp": {
+    "model": "palacp",
+    "width": 449,
+    "height": 53,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "propACP": {
+    "model": "propACP",
+    "width": 118,
+    "height": 52,
+    "description": "ACP abbreviates the protein and the rest of its phosphopantetheine arm. The terminal sulfur is shown."
+  },
+  "satC10Hydroxyacyl": {
+    "model": "satC10Hydroxyacyl",
+    "width": 298,
+    "height": 56,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "satC10Ketoacyl": {
+    "model": "satC10Ketoacyl",
+    "width": 298,
+    "height": 56,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "satC12Hydroxyacyl": {
+    "model": "satC12Hydroxyacyl",
+    "width": 348,
+    "height": 55,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "satC12Ketoacyl": {
+    "model": "satC12Ketoacyl",
+    "width": 348,
+    "height": 55,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "satC14Enoyl": {
+    "model": "satC14Enoyl",
+    "width": 399,
+    "height": 53,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "satC14Hydroxyacyl": {
+    "model": "satC14Hydroxyacyl",
+    "width": 399,
+    "height": 55,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "satC14Ketoacyl": {
+    "model": "satC14Ketoacyl",
+    "width": 399,
+    "height": 55,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "satC6Enoyl": {
+    "model": "satC6Enoyl",
+    "width": 196,
+    "height": 54,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "satC6Hydroxyacyl": {
+    "model": "satC6Hydroxyacyl",
+    "width": 196,
+    "height": 56,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "satC6Ketoacyl": {
+    "model": "satC6Ketoacyl",
+    "width": 196,
+    "height": 56,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "satC8Enoyl": {
+    "model": "satC8Enoyl",
+    "width": 247,
+    "height": 53,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "satC8Hydroxyacyl": {
+    "model": "satC8Hydroxyacyl",
+    "width": 247,
+    "height": 57,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "satC8Ketoacyl": {
+    "model": "satC8Ketoacyl",
+    "width": 247,
+    "height": 57,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "tigcoa": {
+    "model": "tigcoa",
+    "width": 135,
+    "height": 59,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  }
+}
