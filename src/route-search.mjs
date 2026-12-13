@@ -1,5 +1,6 @@
 import { cellContext, conservation, pool, reactions, routes, reactionSteps } from './chemistry.mjs';
 import { summarizeRoute } from './route-summary.mjs';
+import { mapRouteLayout } from './map-route-layout.mjs';
 
 const auxiliary = new Set([
   'atp','adp','amp','gtp','gdp','nad','nadh','nadp','nadph','q','qh2','coa','h','h2o','pi','co2','hco3',
@@ -9,30 +10,37 @@ const indices = new WeakMap();
 
 function buildIndex(network) {
   const bySubstrate=new Map(), predecessors=new Map();
+  const geography=cellContext.geography;
+  const layout=geography?.plateScale ? mapRouteLayout(geography,network) : null;
   for (const [id,reaction] of Object.entries(network)) {
     if (reaction.uncertain || reaction.symbolic) continue;
+    const drawn=layout?.links(id);
     for (const direction of reaction.direction==='⇌'?[1,-1]:[1]) {
       const terms=Object.entries(reaction.terms).map(([p,n])=>[p,n*direction]);
       const inputs=terms.filter(([,n])=>n<0);
       const outputs=terms.filter(([,n])=>n>0);
-      for (const [from,coefficient] of inputs) {
-        for (const [to] of outputs) {
-          const pairs=reaction.backbonePairs;
-          if (pairs && (reaction.explicitBackbone || (isBackbone(from) && isBackbone(to))) && !pairs.some(
-            ([a,b])=>direction===1?a===from && b===to:b===from && a===to,
-          )) continue;
-          if (!bySubstrate.has(from)) bySubstrate.set(from,[]);
-          if (!predecessors.has(to)) predecessors.set(to,[]);
-          bySubstrate.get(from).push({id,direction,terms,from,to,coefficient:-coefficient});
-          predecessors.get(to).push(from);
-        }
+      const connections=drawn
+        ? drawn.map(link=>direction===1?link:{...link,from:link.to,to:link.from,
+          fromStation:link.toStation,toStation:link.fromStation})
+        : inputs.flatMap(([from])=>outputs.map(([to])=>({from,to})));
+      for (const connection of connections) {
+        const {from,to}=connection;
+        const pairs=reaction.backbonePairs;
+        if (pairs && (reaction.explicitBackbone || (isBackbone(from) && isBackbone(to))) && !pairs.some(
+          ([a,b])=>direction===1?a===from && b===to:b===from && a===to,
+        )) continue;
+        if (!bySubstrate.has(from)) bySubstrate.set(from,[]);
+        if (!predecessors.has(to)) predecessors.set(to,[]);
+        bySubstrate.get(from).push({...connection,id,direction,terms,coefficient:-reaction.terms[from]*direction});
+        predecessors.get(to).push(from);
       }
     }
   }
-  return {bySubstrate,predecessors};
+  return {bySubstrate,predecessors,layout};
 }
 
-function trace(path, from, to, bySubstrate) {
+function trace(path, from, to, bySubstrate, layout) {
+  const branches=[];
   const steps={};
   const inventory={[from]:1};
   const supplied={...inventory};
@@ -54,13 +62,25 @@ function trace(path, from, to, bySubstrate) {
     if (split && isBackbone(step.from)) {
       for (const [product,n] of split) {
         if (n<=0 || product===step.from || product===from || product===to || !isBackbone(product)) continue;
-        const join=bySubstrate.get(product)?.find(candidate=>
-          candidate.to===step.from && !planned.has(candidate.id) && !steps[candidate.id] &&
-          candidate.terms.filter(([,amount])=>amount<0).every(([substrate,amount])=>
-            (inventory[substrate] || 0)>=-amount*inventory[product]/candidate.coefficient,
-          ),
-        );
-        if (join && inventory[product]>0) run(join);
+        if (!(inventory[product]>0)) continue;
+        const previous=path[index-1];
+        let drawnBranch;
+        const join=bySubstrate.get(product)?.find(candidate=>{
+          if (candidate.to!==step.from || planned.has(candidate.id) || steps[candidate.id] ||
+              !candidate.terms.filter(([,amount])=>amount<0).every(([substrate,amount])=>
+                (inventory[substrate] || 0)>=-amount*inventory[product]/candidate.coefficient,
+              )) return false;
+          if (!layout) return true;
+          if (!layout.follows(candidate,step)) return false;
+          drawnBranch=bySubstrate.get(previous.from).find(branch=>
+            branch.id===previous.id && branch.direction===previous.direction &&
+            branch.to===product && branch.fromStation===previous.fromStation && layout.follows(branch,candidate),
+          );
+          return Boolean(drawnBranch);
+        });
+        if (!join) continue;
+        if (drawnBranch) branches.push([drawnBranch,join,step]);
+        run(join);
       }
     }
     run(step);
@@ -72,7 +92,7 @@ function trace(path, from, to, bySubstrate) {
     const extra=amount-Math.max(0,-(summary.terms[id] || 0));
     return extra>0 && id!==from?[{...pool(id),n:extra}]:[];
   });
-  return {from,to,steps,starting,...summary};
+  return {from,to,steps,starting,...summary,...(layout && {display:layout.display([path,...branches])})};
 }
 
 function stepSignature(steps) {
@@ -98,10 +118,40 @@ function curatedCofeeds(route, steps, net) {
   return Object.entries(extra).map(([id,n])=>({...pool(id),n}));
 }
 
+function curatedPath(from,to,steps,bySubstrate,layout,required) {
+  const queue=[{at:from,path:[],includesRequired:!required}], reached=new Set();
+  for (const {at,path,includesRequired} of queue) {
+    for (const step of bySubstrate.get(at) || []) {
+      if (Math.sign(steps[step.id])!==step.direction || !layout.follows(path.at(-1),step)) continue;
+      const next=[...path,step], included=includesRequired || step.id===required;
+      if (step.to===to && included) return next;
+      const key=[step.to,step.toStation,included].join('>');
+      if (reached.has(key)) continue;
+      reached.add(key);
+      queue.push({at:step.to,path:next,includesRequired:included});
+    }
+  }
+  return null;
+}
+
+function curatedDisplay(from,to,steps,bySubstrate,layout) {
+  const primary=curatedPath(from,to,steps,bySubstrate,layout);
+  if (!primary) return null;
+  const paths=[primary], covered=new Set(primary.map(step=>step.id));
+  for (const id of Object.keys(steps)) {
+    if (covered.has(id)) continue;
+    const branch=curatedPath(from,to,steps,bySubstrate,layout,id);
+    if (!branch) return null;
+    paths.push(branch);
+    for (const step of branch) covered.add(step.id);
+  }
+  return layout.display(paths);
+}
+
 export function findRoutes(from, to) {
   if (from===to) return [];
   if (!indices.has(reactions)) indices.set(reactions,buildIndex(reactions));
-  const {bySubstrate,predecessors}=indices.get(reactions);
+  const {bySubstrate,predecessors,layout}=indices.get(reactions);
   const distance=new Map([[to,0]]);
   const queue=[to];
   for (let i=0;i<queue.length;i++) {
@@ -121,7 +171,9 @@ export function findRoutes(from, to) {
     if (!(summary.terms[from]<0 && summary.terms[to]>0) || Object.keys(conservation(summary.terms)).length) continue;
     const starting=curatedCofeeds(entry,steps,summary.terms);
     if (!starting) continue;
-    matches.set(stepSignature(steps),{from,to,steps,starting,...summary});
+    const display=layout && curatedDisplay(from,to,steps,bySubstrate,layout);
+    if (layout && !display) continue;
+    matches.set(stepSignature(steps),{from,to,steps,starting,...summary,...(display && {display})});
   }
   if (!distance.has(from)) return [...matches.values()];
   const attempted=new Set();
@@ -133,11 +185,13 @@ export function findRoutes(from, to) {
     if (--budget<=0 || matches.size>=10) return;
     for (const step of bySubstrate.get(at) || []) {
       if (visited.has(step.to) || used.has(step.id) || !distance.has(step.to) ||
+          (layout && !layout.follows(path.at(-1),step)) ||
           path.length+1+distance.get(step.to)>limit) continue;
       path.push(step);
       if (step.to===to) {
-        const signature=path.map(({id,direction,to})=>id+':'+direction+':'+to).join(',');
-        const result=attempted.has(signature)?null:trace(path,from,to,bySubstrate);
+        const signature=path.map(({id,direction,to,fromStation,toStation})=>
+          [id,direction,to,fromStation,toStation].join(':')).join(',');
+        const result=attempted.has(signature)?null:trace(path,from,to,bySubstrate,layout);
         attempted.add(signature);
         if (result) {
           const key=stepSignature(result.steps);

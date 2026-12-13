@@ -653,6 +653,10 @@ button.icon:not(:disabled):active { transform:scale(.96); }
 [data-route-direction="forward"] .route-forward,[data-route-direction="reverse"] .route-reverse {
   display:inline; stroke:var(--accent); stroke-width:18px;
 }
+[data-route-direction="traced"] .route-traced,.route-guide.on-route {
+  display:inline; stroke:var(--accent); stroke-width:18px; clip-path:none;
+}
+.route-guide { display:none; opacity:.63; stroke-dasharray:14 8; }
 .route-halo.on-route[data-route-direction] { opacity:.63; }
 .has-plate .route-glow { stroke-width:calc(25px * var(--plate-symbol-scale,1)); }
 .has-plate [data-route-direction] :is(.route-forward,.route-reverse) {

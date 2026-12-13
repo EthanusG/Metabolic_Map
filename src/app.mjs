@@ -605,28 +605,39 @@ function updateMap() {
   // Chain-specific steps share one drawn cycle. Keep the full IDs in
   // equations, recents and directions, resolving only the visual highlight.
   const displayed=id=>profile.geography.representatives?.[id] || id;
-  const stepIds=new Set(Object.keys(steps).map(displayed));
+  const trace=computed?.display;
+  const stepIds=new Set(trace?Object.keys(trace.roads):Object.keys(steps).map(displayed));
   const directionsByRoad=new Map(Object.entries(steps).map(([id,n])=>[displayed(id),n]));
   for (const id of [...hitReactions]) hitReactions.add(displayed(id));
-  const routePools = new Set(records.filter(r=>r.type==='reaction' && stepIds.has(r.reaction)).flatMap(r=>r.core));
+  const routeStations=trace && new Set(trace.stations);
+  const routePools = new Set(trace ? trace.stations.map(id=>nodes[id].pool || id)
+    : records.filter(r=>r.type==='reaction' && stepIds.has(r.reaction)).flatMap(r=>r.core));
   // Keep the pathway available via Back while an unrelated item is open.
   const showRoute=!selected || (selected.reaction
     ? stepIds.has(displayed(selected.reaction))
     : routePools.has(selected.pool));
+  for (const guide of world.querySelectorAll('[data-route-guide]')) {
+    guide.classList.toggle('on-route',Boolean(showRoute && trace?.guides.includes(Number(guide.dataset.routeGuide))));
+  }
   for (const r of records) {
     if (!r.el) continue;
     r.el.classList.toggle('search-match',hitIds.has(r.id));
     r.el.classList.toggle('selected',state.selected===r.id);
     const selectedPathway=!selected && r.type==='pathway' && r.route===state.route;
     r.el.classList.toggle('on-route',selectedPathway || showRoute &&
-      (r.type==='node' && routePools.has(r.pool) || r.type==='reaction' && stepIds.has(r.reaction)));
+      (r.type==='node' && (routeStations ? routeStations.has(r.id.slice('node:'.length)) : routePools.has(r.pool)) ||
+        r.type==='reaction' && stepIds.has(r.reaction)));
     r.el.classList.toggle('route-endpoint',Boolean(computed && showRoute && r.type==='local' &&
       stepIds.has(r.reaction) && (r.pool===computed.from || r.pool===computed.to)));
     if (r.halo) {
       const onRoute=showRoute && stepIds.has(r.reaction);
       r.halo.classList.toggle('on-route',onRoute);
-      if (onRoute) r.halo.dataset.routeDirection=directionsByRoad.get(r.reaction)>0?'forward':'reverse';
+      const parts=onRoute ? trace?.roads[r.reaction] : undefined;
+      if (onRoute) r.halo.dataset.routeDirection=parts?'traced':directionsByRoad.get(r.reaction)>0?'forward':'reverse';
       else delete r.halo.dataset.routeDirection;
+      for (const lane of r.halo.querySelectorAll('[data-route-part]')) {
+        lane.classList.toggle('route-traced',Boolean(parts?.includes(lane.dataset.routePart)));
+      }
       r.halo.classList.toggle('search-match',hitReactions.has(r.reaction));
       r.halo.classList.toggle('selected',displayed(selected?.reaction)===r.reaction);
     }
@@ -697,6 +708,11 @@ function selectRoute(id) {
   announce(routes[id].name+' highlighted');
 }
 function focusRoute(steps, computed) {
+  if (computed?.display) {
+    const stations=computed.display.stations.map(id=>byId.get('node:'+id)).filter(Boolean);
+    focus(stations,26,1.05);
+    return;
+  }
   const routeEntities = records.filter(r=>r.type==='reaction' && steps[r.reaction]);
   const points = routeEntities.flatMap(r=>r.core.map(p=>byId.get('node:'+p))).filter(Boolean);
   if (profile.geography.plateScale) {

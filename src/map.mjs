@@ -81,9 +81,10 @@ function drawGeography(parent) {
     if (plate && compartment) outline.dataset.compartment=compartment;
     if (plate && compartment==='cell') base.append(texture);
   }
-  for (const guide of geography.guides || []) {
+  for (const [index,guide] of (geography.guides || []).entries()) {
     // Cycle continuation, not a chemical step or an exchange.
     svg('path',{d:guide.d,class:'branch-shaft','stroke-dasharray':'10 6','marker-end':'url(#arrow-secondary)'},base);
+    svg('path',{d:guide.d,class:'route-guide route-glow','data-route-guide':index},base);
   }
   const locationLayer = plate ? svg('g',{class:'geography'}) : null;
   for (const landmark of landmarks) {
@@ -388,7 +389,7 @@ function drawReactions(parent) {
       const forward = lane(source,length,start,end,-gap,false,13,points);
       const tone = primary[r.tone];
       svg('path',{d:part.d,class:'route-glow route-center'},routeHalo);
-      const forwardHalo=svg('path',{d:forward,class:'route-glow route-forward'},routeHalo);
+      const forwardHalo=svg('path',{d:forward,class:'route-glow route-forward','data-route-part':'forward:'+i},routeHalo);
       svg('path',{d:part.d,class:'reaction-hit'},group);
       const marker=s.annotationLayout && r.uncertain?'working':tone;
       const forwardShaft=svg('path',{d:forward,class:'shaft ' + tone, ...(part.to || part.toLocal ? {'marker-end':'url(#arrow-'+marker+')'} : {})},lanes);
@@ -398,7 +399,7 @@ function drawReactions(parent) {
         const backTone = r.reverse || tone;
         const reversePoints=points ? [] : undefined;
         const reverse=lane(source,length,start,end,gap,true,13,reversePoints);
-        const reverseHalo=svg('path',{d:reverse,class:'route-glow route-reverse'},routeHalo);
+        const reverseHalo=svg('path',{d:reverse,class:'route-glow route-reverse','data-route-part':'reverse:'+i},routeHalo);
         const reverseShaft=svg('path',{d:reverse,class:'shaft reverse ' + backTone,
           ...(!part.from ? {} : {'marker-end':'url(#arrow-'+backTone+')'})},reverseLayer);
         if (reversePoints) cacheOverviewLane([reverseShaft,reverseHalo],source,length,start,end,gap,true,
