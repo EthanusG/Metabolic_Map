@@ -1,48 +1,39 @@
 # Metabolic Map
 
-An interactive atlas of cellular metabolism, designed to be navigated like a map rather than read like a textbook: compartments are geography, metabolites are locations, and reactions are directed roads you can pan, zoom, search and trace.
+Metabolic Map is an interactive atlas of metabolism in a human hepatocyte. Explore how reactions connect across cellular compartments, trace a route between metabolites, and follow how molecules change along that route. The hepatocyte map contains 508 reaction and transport entries and 106 named pathways.
 
-**Live site: <https://ethanusg.github.io/Metabolic_Map/>**
+[Open the published map](https://ethanusg.github.io/Metabolic_Map/)
 
-## What it does
+## Explore the map
 
-- **Eleven cell contexts plus teaching comparisons** — human hepatocyte, skeletal myocyte, cardiomyocyte, astrocyte, neuron, white and brown adipocytes, C₄ maize mesophyll and bundle sheath, C₃ leaf, germinating oilseed, enterocyte, and organism comparisons. The hepatocyte view carries 508 reactions, 400 primary pools and 106 named pathways.
-- **Compartment geography** — cytosol, mitochondrial matrix and intermembrane space, endoplasmic reticulum, peroxisome, lipid droplet, lysosomal lumen, bile canaliculus and the extracellular boundary are drawn as regions, and reactions sit in their real location.
-- **Biochemical notation** — red catabolic and blue anabolic arrows, separated antiparallel arrows for reversible reactions, tangential curved side arrows for secondary substrates and products, and individually coloured ATP/redox carrier markers.
-- **Directions** — built-in pathways, plus "Find routes" between any two pools. Routes are validated for elemental and charge balance, and each carries a net equation with an ATP/redox ledger where the model supports one.
-- **Search and inspection** — one search across metabolites, enzymes, reactions and pathways, with compartment disambiguation; selecting anything opens its structure, formula, related reactions and regulation.
-- **Map behaviour** — continuous pointer-centred zoom with progressive detail, retractable sidebar, keyboard navigation, light and dark appearances, reduced-motion support, and a portrait bottom-sheet layout.
+- **Inspect a reaction.** Select a metabolite node or reaction arrow on the map, or find it with **Search**. Zoom in to see enzyme names and nearby reaction participants. Open **Map key** for the arrow colors and line styles.
+- **Follow a pathway.** Open **Directions**, expand a family under **Pathways**, and select a pathway. Try **Glycolysis** for a familiar route.
+- **Find a route.** In **Directions**, choose the metabolite and compartment for both **From** and **To**, then select **Find routes**. Select a result to highlight it on the map. Expand **Net reaction** to see the overall equation and any additional starting pools.
 
-## Running locally
+## Molecule Tracker
 
-The site is plain HTML, CSS and ES modules with no build step and no dependencies.
+On a named pathway, select **Track molecules**. On a calculated route, select the information button **ⓘ** on its card. In **Route Details**, use **Back**, **Forward**, or **Autoplay** to follow the sequence. The map follows the current step and highlights its reaction and metabolites.
+
+Where atom correspondences are verified, the tracker aligns the structures and animates the matched atoms between steps. It can show multiple molecules when a reaction splits or joins them, and keep a molecule in view as another reactant enters for the next step. Transport can carry the same depiction across compartments. When individual atom assignments are unavailable, the tracker crossfades between verified structures. Compounds without a verified depiction are shown by name. Large carriers may be abbreviated, and representative fragments, such as glycogen reaction sites, are labeled.
+
+## Model scope and sources
+
+Directions searches the mapped reaction network and favors routes that require fewer additional carbon inputs. Net equations account for the substrates and products included in the route. ATP equivalents are theoretical estimates. Predicting flux or deciding which route a cell uses under specific conditions requires additional physiological data. Some multienzyme transformations and repetitive cycles are shown as net steps or representative examples.
+
+- **Structures.** The tracker renders structures in the browser with RDKit.js. Its bundled data uses ChEBI release 258 (EMBL-EBI, CC BY 4.0) and selected PubChem records. [ChEBI](https://www.ebi.ac.uk/chebi/downloads/) · [PubChem](https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest) · [RDKit notice](src/vendor/rdkit/LICENSE.txt)
+- **Atom mappings.** Correspondences draw on MetAMDB, Recon 3D, and documented reaction chemistry checked against the depicted structures. Ambiguous atom identities are left unassigned. [MetAMDB](https://doi.org/10.3390/metabo12020122) · [Recon 3D](https://doi.org/10.1186/s13321-017-0223-1) · [IUBMB enzyme nomenclature](https://iubmb.qmul.ac.uk/enzyme/)
+- **Reaction and map references.** The composition records pathway scope and source notes. Enzyme classifications draw on SIB’s ENZYME database. [ENZYME](https://enzyme.expasy.org/)
+
+## Run locally
+
+From this directory, start a static server with Python 3.
 
 ```sh
 python3 -m http.server 8000
-# open http://localhost:8000/
 ```
 
-A local server is required: the app imports ES modules and a JSON module, which browsers block on `file://` origins.
+Open [the local map](http://127.0.0.1:8000/). The map and its bundled RDKit runtime run in the browser.
 
-## Layout
+## License
 
-| Path | Contents |
-| --- | --- |
-| `index.html` | Entry point: map viewport, sidebar, detail pane, controls |
-| `src/` | Application modules, stylesheet, structure SVGs and icon assets |
-| `src/chemistry.mjs` | Chemical identities, reaction participants, stoichiometry, route accounting |
-| `src/map.mjs`, `src/camera.mjs` | Layer rendering, semantic zoom, viewport transform |
-| `src/route-search.mjs`, `src/route-summary.mjs` | Route solving and the energy/redox ledger |
-| `illustrations/hepatocyte/hepatocyte-topology.json` | Biochemical register for the hepatocyte view |
-
-## Scientific basis
-
-Reaction participants, coefficients, direction and compartment are recorded per pool, and every reaction is checked for elemental and charge balance. Directions only report conversions the model can balance; transport steps and cell assignments carry their own evidence, and unresolved mechanisms are marked rather than guessed.
-
-Structure diagrams are drawn with [RDKit](https://www.rdkit.org/) from [ChEBI release 258](https://www.ebi.ac.uk/chebi/downloads/) by EMBL-EBI. Enzyme classifications use [ENZYME](https://enzyme.expasy.org/) from the SIB Swiss Institute of Bioinformatics. Both are credited under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Course material is the primary authority for scope; reference links to Reactome, Rhea and PubMed appear alongside the reactions that rely on them.
-
-Trajectory calculations describe conversions the model supports. Predicting flux, regulation under a given condition, and ATP yields outside the stated assumptions require additional evidence, and the interface says so where it applies.
-
-## Licence
-
-MIT — see [LICENSE](LICENSE).
+[MIT](LICENSE)

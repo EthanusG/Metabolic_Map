@@ -1,4 +1,4 @@
-import { plateMinZoom, setDetail } from './map.mjs';
+import { plateMinZoom, renderViewport, setDetail } from './map.mjs';
 
 const clamp = (v,min,max) => Math.max(min,Math.min(v,max));
 
@@ -6,16 +6,21 @@ export function createCamera(map, world, visibleArea, reducedMotion) {
   let view = { x:0, y:0, k:1 };
   let animation = 0;
   let interactionFrame = 0;
+  let size;
   let gesture;
   let suppressClick = false;
   const pointers = new Map();
-  const viewport = () => ({ width:map.clientWidth, height:map.clientHeight });
+  function viewport() {
+    size={width:map.clientWidth,height:map.clientHeight};
+    return size;
+  }
   const local = e => {
     const box = map.getBoundingClientRect();
     return { x:e.clientX-box.left, y:e.clientY-box.top };
   };
   function paint() {
     interactionFrame = 0;
+    renderViewport(view,size || viewport());
     world.setAttribute('transform','translate('+view.x+' '+view.y+') scale('+view.k+')');
     setDetail(map,view.k);
   }

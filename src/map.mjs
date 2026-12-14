@@ -7,6 +7,7 @@ let detailZoom;
 let overviewLanes = [];
 let laneLevel;
 let crossingsByLevel;
+let viewportItems = [];
 
 const namespace = 'http://www.w3.org/2000/svg';
 const carrierFamilies = [
@@ -343,7 +344,7 @@ function drawReactions(parent) {
   const highlights = svg('g',{class:'route-highlight-layer','aria-hidden':'true'},all);
   const roads = svg('g',{},all);
   const local = svg('g',{},all);
-  const names = svg('g',{},all);
+  const names = svg('g',{class:'enzyme-caption-layer'},all);
   for (const [order,[id,s]] of Object.entries(streets).entries()) {
     if (s.representedBy) continue;
     const r = reactions[id], reversible = r.direction === '⇌';
@@ -413,15 +414,15 @@ function drawReactions(parent) {
       const source = svg('path',{d:s.captionPath,class:'source-curve'},group);
       captionSpine = {source,length:source.getTotalLength()};
     }
+    const localGroup = svg('g',{class:'reaction-annotations'},local);
     const record = register(group,'reaction:'+id,'reaction',r.name,[site.x,site.y],{
       reaction:id, core:[...core].map(key=>nodes[key]?.pool || key), aliases:[r.short,r.aliases,r.ec,r.cofactors?.join(' '),...r.regulation.map(entry=>entry.effect+' '+entry.mechanism+' '+entry.regulator)].filter(Boolean).join(' '),
-      location:compartments[r.location], halo:routeHalo,
+      location:compartments[r.location], halo:routeHalo, localGroup,
     });
     const caption = reactionCaption(names,id,s.captionText || compactCaptions[id] || r.short,captionSpine,s.caption);
     register(caption.group,'enzyme:'+id,'enzyme',r.name,caption.point,{
       reaction:id, location:record.location, aliases:record.aliases,
     });
-    const localGroup = svg('g',{class:'reaction-annotations'},local);
     const partsOnMap = annotations[id] || {};
     const corePools = new Set(record.core);
     const total = Object.keys(mappedTerms(r)).filter(key=>!corePools.has(key)).length+(r.boundStates?.length || 0);
@@ -490,6 +491,80 @@ function defaultPlacement(spine, amount, index) {
   return [...site.point(sign*35,normal),at,'middle'];
 }
 
+function measureViewportItems(world) {
+  // Measure the largest labels and branch scale used in the close view.
+  // The margin also covers visual extents getBBox omits, like strokes and markers.
+  world.classList.add('measure-viewport');
+  const items=[];
+  function add(element, halo, point, branchOverhang=0) {
+    const box=element.getBBox();
+    if (!box.width && !box.height) return;
+    const [x,y]=point || [0,0];
+    const margin=32;
+    items.push({element,halo,left:x+box.x-margin,top:y+box.y-margin,
+      right:x+box.x+box.width+margin,bottom:y+box.y+box.height+margin,point,branchOverhang,outside:false});
+  }
+  for (const {el,type,point,halo,localGroup} of searchable) {
+    if (!el) continue;
+    if (type==='node') add(el,null,point);
+    if (type==='enzyme') add(el);
+    if (type==='reaction') {
+      add(el,halo);
+      if (localGroup.childElementCount) {
+        let overhang=0;
+        for (const branch of localGroup.children) {
+          const {x,y,width,height}=branch.getBBox();
+          overhang=Math.max(overhang,Math.abs(x),Math.abs(y),Math.abs(x+width),Math.abs(y+height));
+        }
+        add(localGroup,null,null,overhang);
+      }
+    }
+  }
+  world.classList.remove('measure-viewport');
+  for (const item of items) {
+    // Keep the original paint order as detached shapes reenter the viewport.
+    // The metabolite group itself stays mounted as a keyboard target.
+    if (item.point) continue;
+    item.slots=(item.halo?[item.element,item.halo]:[item.element]).map(element=>{
+      const anchor=document.createComment('');
+      element.after(anchor);
+      return {element,anchor};
+    });
+  }
+  return items;
+}
+
+export function renderViewport({x,y,k},{width,height}) {
+  if (!viewportItems.length || !width || !height) return;
+  // Keep a band outside the SVG viewport, including the areas under the glass
+  // panels. Details are ready before they can enter the visible map.
+  const overflow=72;
+  const left=(-x-overflow)/k, top=(-y-overflow)/k;
+  const right=(width-x+overflow)/k, bottom=(height-y+overflow)/k;
+  // At wider zooms, symbols and selected labels can extend farther from
+  // their anchors. This scale conservatively bounds both the largest node
+  // label and the branch scale measured above.
+  const expansion=Math.max(0,referenceMarkZoom/k-1);
+  for (const item of viewportItems) {
+    let horizontal=item.branchOverhang, vertical=item.branchOverhang;
+    if (item.point) {
+      const [px,py]=item.point;
+      horizontal=Math.max(px-item.left,item.right-px);
+      vertical=Math.max(py-item.top,item.bottom-py);
+    }
+    const padX=expansion*horizontal, padY=expansion*vertical;
+    const outside=item.right+padX<left || item.left-padX>right || item.bottom+padY<top || item.top-padY>bottom;
+    if (outside===item.outside) continue;
+    item.outside=outside;
+    if (item.slots) {
+      for (const {element,anchor} of item.slots) {
+        if (outside) element.remove();
+        else anchor.before(element);
+      }
+    } else item.element.classList.toggle('outside-viewport',outside);
+  }
+}
+
 export function buildMap(map, world, profileGeography) {
   geography=profileGeography;
   labelLevels=[];
@@ -497,10 +572,12 @@ export function buildMap(map, world, profileGeography) {
   overviewLanes=[];
   laneLevel=undefined;
   crossingsByLevel=[];
+  viewportItems=[];
   geography.prepare?.();
   ({nodes,streets,landmarks,contours,annotations}=geography);
   searchable.length=0;
   world.replaceChildren();
+  map.classList.add('preparing-map');
   map.classList.toggle('has-plate',Boolean(geography.plateScale));
   if (geography.plateScale) map.style.setProperty('--base-metabolite-font-size',minorMetaboliteFontSize+'px');
   map.classList.toggle('has-regional-detail',Boolean(geography.regionalDetail));
@@ -542,7 +619,9 @@ export function buildMap(map, world, profileGeography) {
         line.setAttribute('y',Number(line.getAttribute('y'))+centerOffset);
       }
     }
+    viewportItems=measureViewportItems(world);
   }
+  map.classList.remove('preparing-map');
   return [...searchable];
 }
 
