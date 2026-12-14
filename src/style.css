@@ -135,7 +135,8 @@ h1,h2,h3,p { margin:0; }
   isolation:isolate;
   background:radial-gradient(ellipse at 40% 24%,var(--canvas-glow),var(--canvas) 72%);
 }
-#map { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:grab; user-select:none; outline:none; }
+#map { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:grab; -webkit-user-select:none; user-select:none; outline:none; }
+#map text,#map tspan { -webkit-user-select:none; user-select:none; }
 #map:focus-visible { outline-offset:-4px; }
 #map.dragging,#map.dragging .entity { cursor:grabbing; }
 .material {
@@ -849,3 +850,53 @@ button.icon:not(:disabled):active { transform:scale(.96); }
     background:var(--surface); backdrop-filter:none; -webkit-backdrop-filter:none;
   }
 }
+
+.route-card { position:relative; }
+.route-choice .route-card-heading { padding-inline-end:36px; }
+.route-card .route-info {
+  position:absolute; inset-block-start:9px; inset-inline-end:10px;
+  width:36px; height:36px; border-radius:50%; color:inherit;
+}
+.route-info svg { width:17px; height:17px; }
+.tracker-entry { width:100%; margin:4px 0 16px; }
+.tracker { display:grid; gap:14px; }
+.tracker-card {
+  border-radius:var(--pane-card-radius); background:var(--card-surface);
+  padding:14px;
+}
+.tracker-card h3 { font-size:17px; margin:0 0 12px; }
+.tracker-progress { color:var(--secondary); font-size:13px; }
+.tracker-progress progress { width:100%; height:5px; accent-color:var(--accent); display:block; margin-top:8px; }
+.tracker-stage {
+  position:relative; display:grid; min-height:185px; align-content:center; text-align:center;
+  padding:8px 0; font-size:13px; color:var(--secondary);
+}
+.tracker-structures {
+  grid-area:1/1; display:grid; grid-template-columns:repeat(var(--structures,1),minmax(0,1fr));
+  gap:8px 12px; align-items:start;
+}
+.tracker-molecule { margin:0; min-width:0; color:var(--text); }
+.tracker-art { height:148px; display:grid; place-items:center; }
+.tracker-art svg { display:block; max-width:100%; height:auto; max-height:148px; }
+.tracker-molecule-expanded { grid-column:1/-1; }
+.tracker-molecule-expanded .tracker-art { height:185px; }
+.tracker-molecule-expanded .tracker-art svg { max-height:185px; }
+.tracker-art svg ellipse[class^="atom-"] { display:none; }
+:root[data-theme="dark"] :is(.tracker-depiction,.tracker-molecule-morph) path:not(.tracker-bond-mark) { filter:invert(1) brightness(.91); }
+.tracker-molecule-morph { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.tracker-morphing .tracker-art svg { visibility:hidden; }
+.tracker-bond-mark { stroke:var(--bond-color) !important; stroke-width:6px !important; fill:none !important; opacity:.72; }
+[data-change="formed"] { --bond-color:#26ab75; }
+[data-change="broken"] { --bond-color:#e57262; }
+[data-change="order"] { --bond-color:#c99a39; }
+.tracker-molecule figcaption { display:grid; gap:3px; overflow-wrap:anywhere; }
+.tracker-molecule figcaption strong { font-size:14px; font-weight:650; }
+.tracker-bond-only { color:var(--secondary); margin:4px 0 10px; font-size:13px; }
+.tracker-controls { display:grid; grid-template-columns:1fr 1.18fr 1fr; gap:6px; }
+.tracker-controls .action { padding-inline:5px; }
+.tracker-controls button:disabled { opacity:.38; cursor:default; }
+#atlas[data-tracking] .route-halo.on-route:not(.tracker-step) { opacity:.23; }
+#atlas[data-tracking] .route-halo.tracker-step { opacity:.9; }
+#atlas[data-tracking] .metabolite.tracker-position .node-halo { opacity:1; }
+#atlas[data-tracking] .metabolite.tracker-position .node-dot { stroke:var(--accent); }
+#atlas[data-tracking] .metabolite.tracker-position .node-name { visibility:visible; opacity:1; }

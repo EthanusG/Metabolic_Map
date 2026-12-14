@@ -742,7 +742,7 @@
     "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
   },
   "lpa": {
-    "chebi": "CHEBI:63582",
+    "chebi": "CHEBI:57518",
     "width": 226,
     "height": 82,
     "description": "C₁₅H₃₁ abbreviates each saturated palmitoyl chain beyond its carbonyl."
@@ -765,9 +765,9 @@
     "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
   },
   "mcro": {
-    "chebi": "CHEBI:57337",
-    "width": 135,
-    "height": 59,
+    "chebi": "CHEBI:57344",
+    "width": 144,
+    "height": 52,
     "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
   },
   "methacoa": {
@@ -831,9 +831,9 @@
     "description": "Glu abbreviates the L-glutamate residue. The pteridine ring and its one-carbon substitution are shown."
   },
   "mv5p": {
-    "chebi": "CHEBI:82773",
-    "width": 152,
-    "height": 102
+    "chebi": "CHEBI:58146",
+    "width": 209,
+    "height": 59
   },
   "mv5pp": {
     "chebi": "CHEBI:57557",
@@ -927,9 +927,9 @@
     "height": 107
   },
   "oxidosqualene": {
-    "chebi": "CHEBI:78662",
-    "width": 574,
-    "height": 74
+    "chebi": "CHEBI:15441",
+    "width": 589,
+    "height": 76
   },
   "oxoadipate": {
     "chebi": "CHEBI:57499",
@@ -942,7 +942,7 @@
     "height": 57
   },
   "pa": {
-    "chebi": "CHEBI:77446",
+    "chebi": "CHEBI:72859",
     "width": 238,
     "height": 135,
     "description": "C₁₅H₃₁ abbreviates each saturated palmitoyl chain beyond its carbonyl."
@@ -1070,8 +1070,8 @@
   },
   "squalene": {
     "chebi": "CHEBI:15440",
-    "width": 567,
-    "height": 66
+    "width": 583,
+    "height": 68
   },
   "stearcoa": {
     "chebi": "CHEBI:57394",
@@ -1159,13 +1159,13 @@
     "height": 114
   },
   "udpgal": {
-    "chebi": "CHEBI:58439",
+    "chebi": "CHEBI:66914",
     "width": 235,
     "height": 141,
     "description": "Urd abbreviates uridine. The diphosphate linkage is shown."
   },
   "udpglc": {
-    "chebi": "CHEBI:58367",
+    "chebi": "CHEBI:58885",
     "width": 235,
     "height": 141,
     "description": "Urd abbreviates uridine. The diphosphate linkage is shown."

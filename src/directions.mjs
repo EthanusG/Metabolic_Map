@@ -6,7 +6,7 @@ import { dismissSuggestions, showSuggestions, handleSuggestionKey } from './sugg
 const fields = ['from','to'];
 const title = field => field==='from'?'From':'To';
 
-export function createDirections(panel, { escape, normalize, icon, highlight }) {
+export function createDirections(panel, { escape, normalize, icon, highlight, track }) {
   let values={from:'',to:''};
   let routes=[], active=-1, query='', message='';
   let pools, byId;
@@ -32,6 +32,7 @@ export function createDirections(panel, { escape, normalize, icon, highlight }) 
     if (!routes.length) return '';
     return '<h3 class="section-title">Routes</h3><div class="route-cards">'+routes.map((route,i)=>{
       const selected=i===active;
+      const stepLabel=route.stepCount+' '+(route.stepCount===1?'step':'steps');
       const branch=Object.keys(route.steps).find(id=>routes.some(other=>!other.steps[id]));
       const ledger=route.ledger.map(({name,n,location})=>
         '<span class="route-card-entry"><span>'+escape(name)+'</span><span>'+
@@ -42,13 +43,14 @@ export function createDirections(panel, { escape, normalize, icon, highlight }) 
       ).join('<br>');
       return '<article class="route-card"'+(selected?' data-current':'')+'>'+
         '<button type="button" class="route-choice" data-route-choice="'+i+'" aria-pressed="'+selected+'"'+
-        ' aria-labelledby="route-title-'+i+' route-steps-'+i+'">'+
-        '<span class="route-card-heading"><strong id="route-steps-'+i+'">'+route.stepCount+' '+(route.stepCount===1?'step':'steps')+
-        '</strong><span id="route-title-'+i+'">Route '+(i+1)+'</span></span>'+
+        ' aria-label="Route '+(i+1)+', '+stepLabel+'">'+
+        '<span class="route-card-heading"><strong>'+stepLabel+'</strong></span>'+
         (branch?'<span class="route-card-via">Via '+escape(reactions[branch].short)+'</span>':'')+
         (route.atpEquivalent?'<span class="route-card-energy">'+escape(formatATP(route.atpEquivalent))+' ATP equivalents</span>':'')+
         (ledger?'<span class="route-card-ledger">'+ledger+'</span>':'<span>No net nucleotide or redox carrier change</span>')+
-        '</button><button type="button" class="route-reaction-toggle" data-disclosure aria-expanded="false" aria-controls="route-conversion-'+i+'">'+
+        '</button><button type="button" class="route-info icon" data-track-route="'+i+
+        '" aria-label="Track molecules for route '+(i+1)+'" title="Molecule Tracker">'+icon('legend')+'</button>'+
+        '<button type="button" class="route-reaction-toggle" data-disclosure aria-expanded="false" aria-controls="route-conversion-'+i+'">'+
         icon('next')+'<span>Net reaction</span></button>'+
         '<div class="route-conversion disclosure-panel" id="route-conversion-'+i+'" inert><div class="disclosure-clip">'+
         '<div class="route-conversion-body"><div class="equation">'+escape(route.netEquation)+'</div>'+
@@ -151,15 +153,19 @@ export function createDirections(panel, { escape, normalize, icon, highlight }) 
   panel.addEventListener('click',event=>{
     const option=event.target.closest('.endpoint-options [role="option"]');
     if (option) choose(option.closest('.endpoint').querySelector('input'),option.dataset.pool);
+    const info=event.target.closest('[data-track-route]');
     const card=event.target.closest('[data-route-choice]');
-    if (!card || Number(card.dataset.routeChoice)===active) return;
-    active=Number(card.dataset.routeChoice);
+    if (!card && !info) return;
+    const index=Number(info?.dataset.trackRoute ?? card.dataset.routeChoice);
+    if (!info && index===active) return;
+    active=index;
     for (const choice of panel.querySelectorAll('[data-route-choice]')) {
-      const selected=choice===card;
+      const selected=Number(choice.dataset.routeChoice)===active;
       choice.setAttribute('aria-pressed',String(selected));
       choice.closest('.route-card').toggleAttribute('data-current',selected);
     }
-    highlight();
+    if (info) track(routes[active]);
+    else highlight();
   });
   panel.addEventListener('keydown',event=>{
     const input=fieldFor(event);

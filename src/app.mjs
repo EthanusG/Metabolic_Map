@@ -1,3 +1,5 @@
+import { createMoleculeTracker } from './molecule-tracker.mjs';
+import { moleculeItinerary } from './molecule-itinerary.mjs';
 import { pathwayMapSections } from './map-route-layout.mjs';
 import { compartments, pool, reactions, routes, reactionSteps, mappedTerms, equation, useProfile, coreReactions } from './chemistry.mjs';
 import { profile as createProfile } from './network.mjs';
@@ -364,16 +366,29 @@ function clearHistory(button) {
   (panel.querySelector('.clear-history') || $('pane-title')).focus({preventScroll:true});
   announce(button.getAttribute('aria-label').replace('Clear ','Cleared '));
 }
-const directions=createDirections(panel,{escape,normalize,icon,highlight:highlightDirections});
-const openPathwayGroups=new Set([0]);
-// Runs after the shared disclosure handler so it reads the settled state.
-panel.addEventListener('click',event=>{
-  const toggle=event.target.closest('[data-pathway-group]');
-  if (!toggle) return;
-  const index=Number(toggle.dataset.pathwayGroup);
-  if (toggle.getAttribute('aria-expanded')==='true') openPathwayGroups.add(index);
-  else openPathwayGroups.delete(index);
-});
+const tracker=createMoleculeTracker(panel,{escape,reduceMotion:reducedMotion,onStep:trackStep});
+const directions=createDirections(panel,{escape,normalize,icon,highlight:highlightDirections,
+  track:openTracker});
+let trackerReturnScroll=0;
+function openTracker(route) {
+  if (!route) return;
+  trackerReturnScroll=panel.scrollTop;
+  tracker.open(moleculeItinerary(route,profile));
+  drawPanel();
+  trackStep(tracker.current());
+  $('pane-title').focus({preventScroll:true});
+}
+function trackStep(frame) {
+  updateMap();
+  if (!frame) return;
+  const locations=['Split','Merge'].includes(frame.kind)
+    ? [...frame.stations,...frame.inputsOnMap] : frame.stations;
+  const stations=locations.map(id=>byId.get('node:'+id)).filter(Boolean);
+  const targets=stations.length?stations:[byId.get('reaction:'+frame.road)].filter(Boolean);
+  focus(targets,36,.8);
+}
+
+const openPathwayGroups=new Set();
 function drawDirections() {
   const catalog=profile.pathwayGroups;
   const pathways=catalog ? catalog.map(([name,ids],index)=>{
@@ -596,6 +611,7 @@ function drawRoute() {
     ['Map role',directionLabels[routeTone(id)]],
   ],wikipediaFor('pathway',id,route.name))+
     detailAbout(pathwayAboutFor(id,route))+
+    '<button type="button" class="action tracker-entry" data-action="track-pathway">Track molecules</button>'+
     detailSection('Map sections',pathwaySectionRows(route),true)+
     (route.summary!==false && netEquation?detailSection('Net reaction','<div class="equation">'+escape(netEquation)+'</div>'):'')+
     (route.summary!==false && atpEquivalent?detailSection('Energy and redox','<dl>'+
@@ -606,21 +622,22 @@ function drawRoute() {
     ).join(''),true);
 }
 function hasBack() {
-  return Boolean(state.selected && (state.mode || state.route) || state.route || state.mode==='recent-searches');
+  return Boolean(tracker.session() || state.selected && (state.mode || state.route) || state.route || state.mode==='recent-searches');
 }
 function drawPaneHeader(selected) {
   const route=routes[state.route];
   const modeName={
     search:'Search',directions:'Directions',recents:'Recents','recent-searches':'Recently Searched',
   }[state.mode];
-  const title=selected?.type==='cofactor'?reactions[selected.reaction].name:selected?.name || route?.name || modeName || '';
-  const eyebrow=selected?.location || route?.region;
+  const tracking=tracker.session();
+  const title=tracking?'Route Details':selected?.type==='cofactor'?reactions[selected.reaction].name:selected?.name || route?.name || modeName || '';
+  const eyebrow=tracking?'':selected?.location || route?.region;
   $('pane-title').textContent=title;
   $('pane-eyebrow').textContent=eyebrow || '';
   $('pane-eyebrow').hidden=!eyebrow;
   const back=$('back-pane');
   back.hidden=!hasBack();
-  const destination=selected && route?'Pathway':state.mode==='directions' && route?'Pathways'
+  const destination=tracking?(route?'Pathway':'Directions'):selected && route?'Pathway':state.mode==='directions' && route?'Pathways'
     :state.mode==='recent-searches'?'Search':modeName;
   back.setAttribute('aria-label','Back to '+(destination || 'map'));
   back.title=back.getAttribute('aria-label');
@@ -630,14 +647,15 @@ let panelAnimation;
 function drawPanel(animate = true) {
   const selected = byId.get(state.selected);
   drawPaneHeader(selected);
-  searchFields.hidden=selected || state.route || state.mode!=='search';
+  searchFields.hidden=tracker.session() || selected || state.route || state.mode!=='search';
   $('clear-search').hidden=!input.value;
-  panel.innerHTML=selected?drawEntity(selected):state.route?drawRoute()
+  panel.innerHTML=tracker.session()?tracker.render():selected?drawEntity(selected):state.route?drawRoute()
     : state.mode==='directions'?drawDirections():state.mode==='recents'?drawRecents()
     : state.mode==='recent-searches'?drawRecentlySearched():state.mode==='search'?drawSearch():'';
   if (searchFields.hidden) dismissSuggestions(input);
   else showSearchResults();
   panel.scrollTop=0;
+  if (tracker.session()) tracker.paint();
   panelAnimation?.cancel();
   if (animate && !reducedMotion.matches) panelAnimation=panel.animate(
     [{opacity:.65,transform:'translateY(6px)'},{opacity:1,transform:'translateY(0)'}],
@@ -649,12 +667,17 @@ function updateMap() {
   const visibleHits=selected?[]:state.hits;
   const hitIds = new Set(visibleHits.map(r=>r.id));
   const hitReactions = new Set(visibleHits.filter(r=>['enzyme','reaction'].includes(r.type)).map(r=>r.reaction));
+  const frame=tracker.current();
+  const position=new Set(frame?.stations.map(id=>'node:'+id));
+  atlas.toggleAttribute('data-tracking',Boolean(frame));
   const computed=state.mode==='directions' && !state.route?directions.current():null;
   const steps=computed?.steps || (state.route?reactionSteps(routes[state.route]):{});
   // Chain-specific steps share one drawn cycle. Keep the full IDs in
   // equations, recents and directions, resolving only the visual highlight.
   const displayed=id=>profile.geography.representatives?.[id] || id;
-  const trace=computed?.display || routeSections(routes[state.route])[state.routeSection];
+  const sections=routeSections(routes[state.route]);
+  const trace=computed?.display || (frame && sections.find(section=>section.roads[frame.road]))
+    || sections[state.routeSection];
   const stepIds=new Set(trace?Object.keys(trace.roads):Object.keys(steps).map(displayed));
   const directionsByRoad=new Map(Object.entries(steps).map(([id,n])=>[displayed(id),n]));
   for (const id of [...hitReactions]) hitReactions.add(displayed(id));
@@ -673,6 +696,7 @@ function updateMap() {
     if (!r.el) continue;
     r.el.classList.toggle('search-match',hitIds.has(r.id));
     r.el.classList.toggle('selected',state.selected===r.id);
+    r.el.classList.toggle('tracker-position',position.has(r.id));
     const selectedPathway=!selected && r.type==='pathway' && r.route===state.route;
     r.el.classList.toggle('on-route',selectedPathway || showRoute &&
       (r.type==='node' && (routeStations ? routeStations.has(r.id.slice('node:'.length)) : routePools.has(r.pool)) ||
@@ -680,10 +704,14 @@ function updateMap() {
     r.el.classList.toggle('route-endpoint',Boolean(computed && showRoute && r.type==='local' &&
       stepIds.has(r.reaction) && (r.pool===computed.from || r.pool===computed.to)));
     if (r.halo) {
-      const onRoute=showRoute && stepIds.has(r.reaction);
+      const active=Boolean(frame?.road===r.reaction);
+      r.halo.classList.toggle('tracker-step',active);
+      r.el.classList.toggle('tracker-step',active);
+      const onRoute=active || showRoute && stepIds.has(r.reaction);
       r.halo.classList.toggle('on-route',onRoute);
       const parts=onRoute ? trace?.roads[r.reaction] : undefined;
-      if (onRoute) r.halo.dataset.routeDirection=parts?'traced':directionsByRoad.get(r.reaction)>0?'forward':'reverse';
+      if (active) r.halo.dataset.routeDirection=frame.count>0?'forward':'reverse';
+      else if (onRoute) r.halo.dataset.routeDirection=parts?'traced':directionsByRoad.get(r.reaction)>0?'forward':'reverse';
       else delete r.halo.dataset.routeDirection;
       for (const lane of r.halo.querySelectorAll('[data-route-part]')) {
         lane.classList.toggle('route-traced',Boolean(parts?.includes(lane.dataset.routePart)));
@@ -702,6 +730,7 @@ let searchTimer;
 function switchProfile(id) {
   const next=profilesById.get(id);
   if (!next || next===profile) { showPopover(null); $('context').focus({preventScroll:true}); return; }
+  tracker.close();
   clearTimeout(searchTimer);
   profileState.set(profile.id,{
     state:{...state,hits:state.hits.map(result=>result.id),popover:null},
@@ -745,10 +774,14 @@ function select(id, frame) {
 }
 function selectRoute(id) {
   if (!routes[id]) return;
+  tracker.close();
   state.route=id;
   state.routeSection=0;
   state.selected=null;
-  if (state.mode!=='recents') state.mode='directions';
+  if (state.mode!=='recents' && state.mode!=='directions') {
+    openPathwayGroups.clear();
+    state.mode='directions';
+  }
   directions.reset();
   resetSearch();
   syncNavigation();
@@ -823,6 +856,7 @@ function setSearch(value, frame = true) {
   if (state.query) announce(state.hits.length+' matching map occurrences');
 }
 function closePane() {
+  tracker.close();
   const mode=inSearch()?'search':state.mode;
   state.selected=null;
   state.route=null;
@@ -835,6 +869,17 @@ function closePane() {
   (narrow.matches && !button.getClientRects().length?sheetHandle:button).focus({preventScroll:true});
 }
 function returnWithinPane() {
+  if (tracker.session()) {
+    tracker.close();
+    if (state.route) focusPathwaySection();
+    else if (directions.current()) highlightDirections();
+    updateMap();
+    drawPanel();
+    panel.scrollTop=trackerReturnScroll;
+    (panel.querySelector(state.route?'[data-action="track-pathway"]':'.route-card[data-current] .route-info') ||
+      $('pane-title')).focus({preventScroll:true});
+    return;
+  }
   if (state.selected) state.selected=null;
   else if (state.route) state.route=null;
   else if (state.mode==='recent-searches') state.mode='search';
@@ -844,10 +889,12 @@ function returnWithinPane() {
   (state.mode==='search' && !state.route?input:$('pane-title')).focus({preventScroll:true});
 }
 function openMode(mode, toggle = true) {
+  tracker.close();
   if (toggle && state.mode===mode && !state.selected && !state.route) { closePane(); return; }
   state.selected=null;
   state.route=null;
-  if (mode!=='directions') directions.reset();
+  if (mode==='directions') openPathwayGroups.clear();
+  else directions.reset();
   if (mode!=='search') resetSearch();
   state.mode=mode;
   if (narrow.matches) portraitSheet.expandForInput();
@@ -888,6 +935,7 @@ function handleRow(e) {
   switch (action) {
     case 'route': selectRoute(id); break;
     case 'route-section': selectPathwaySection(Number(id)); break;
+    case 'track-pathway': openTracker(routes[state.route]); break;
     case 'entity': select(id,true); break;
     case 'region': camera.fit(regions[id],{padding:24}); break;
     case 'open-search-history': openMode('recent-searches'); break;
@@ -912,6 +960,11 @@ panel.addEventListener('click',event=>{
     if (previous) setDisclosure(previous,false);
   }
   setDisclosure(toggle,open);
+  if (toggle.hasAttribute('data-pathway-group')) {
+    const index=Number(toggle.dataset.pathwayGroup);
+    if (open) openPathwayGroups.add(index);
+    else openPathwayGroups.delete(index);
+  }
 });
 const searchResults=$('search-results');
 searchResults.addEventListener('click',handleRow);
@@ -920,6 +973,7 @@ searchResults.addEventListener('pointerdown',event=>{
 });
 sidebar.addEventListener('click',handleRow);
 function selectFromMap(entity, frame) {
+  tracker.close();
   if (state.route && byId.get(entity.dataset.entity)?.route!==state.route) state.route=null;
   select(entity.dataset.entity,frame);
 }
@@ -967,7 +1021,8 @@ const resize = new ResizeObserver(()=>{
   if (next.width===lastSize.width && next.height===lastSize.height) return;
   lastSize=next;
   if (narrow.matches) portraitSheet.sync();
-  camera.fit(extent,{duration:0,padding:narrow.matches?8:25});
+  if (tracker.current()) trackStep(tracker.current());
+  else camera.fit(extent,{duration:0,padding:narrow.matches?8:25});
 });
 narrow.addEventListener('change',syncNavigation);
 drawRecentPreview();

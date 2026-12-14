@@ -40,14 +40,15 @@ function buildIndex(network) {
 }
 
 function trace(path, from, to, bySubstrate, layout) {
-  const branches=[];
+  const branches=[], flow=[];
   const steps={};
   const inventory={[from]:1};
   const supplied={...inventory};
   const planned=new Set(path.map(({id})=>id));
 
-  function run({id,direction,terms,from,coefficient}) {
+  function run({id,direction,terms,from,coefficient,to,fromStation,toStation}) {
     const count=inventory[from]/coefficient;
+    flow.push({id,count:count*direction,from,to,fromStation,toStation});
     steps[id]=(steps[id] || 0)+count*direction;
     for (const [p,n] of terms) {
       const rest=(inventory[p] || 0)+count*n;
@@ -92,7 +93,7 @@ function trace(path, from, to, bySubstrate, layout) {
     const extra=amount-Math.max(0,-(summary.terms[id] || 0));
     return extra>0 && id!==from?[{...pool(id),n:extra}]:[];
   });
-  return {from,to,steps,starting,...summary,...(layout && {display:layout.display([path,...branches])})};
+  return {from,to,steps,flow,starting,...summary,...(layout && {display:layout.display([path,...branches])})};
 }
 
 function stepSignature(steps) {
@@ -145,7 +146,12 @@ function curatedDisplay(from,to,steps,bySubstrate,layout) {
     paths.push(branch);
     for (const step of branch) covered.add(step.id);
   }
-  return layout.display(paths);
+  const plotted=paths.flat();
+  const flow=Object.entries(steps).map(([id,count])=>{
+    const {from,to,fromStation,toStation}=plotted.find(step=>step.id===id);
+    return {id,count,from,to,fromStation,toStation};
+  });
+  return {display:layout.display(paths),flow};
 }
 
 export function findRoutes(from, to) {
@@ -171,9 +177,9 @@ export function findRoutes(from, to) {
     if (!(summary.terms[from]<0 && summary.terms[to]>0) || Object.keys(conservation(summary.terms)).length) continue;
     const starting=curatedCofeeds(entry,steps,summary.terms);
     if (!starting) continue;
-    const display=layout && curatedDisplay(from,to,steps,bySubstrate,layout);
-    if (layout && !display) continue;
-    matches.set(stepSignature(steps),{from,to,steps,starting,...summary,...(display && {display})});
+    const projection=layout && curatedDisplay(from,to,steps,bySubstrate,layout);
+    if (layout && !projection) continue;
+    matches.set(stepSignature(steps),{from,to,steps,starting,...summary,...projection});
   }
   if (!distance.has(from)) return [...matches.values()];
   const attempted=new Set();

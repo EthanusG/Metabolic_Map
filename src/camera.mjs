@@ -92,6 +92,8 @@ export function createCamera(map, world, visibleArea, reducedMotion) {
   map.addEventListener('dblclick',e=>{
     if (!e.target.closest('[data-entity]')) move(zoomFrom(1.45,local(e)),240);
   });
+  // Dragging the map must pan it, not start a text selection over the SVG labels.
+  map.addEventListener('selectstart',e=>e.preventDefault());
   map.addEventListener('pointerdown',e=>{
     if (e.button !== 0) return;
     stop();
