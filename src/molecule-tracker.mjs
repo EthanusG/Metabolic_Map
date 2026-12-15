@@ -47,7 +47,8 @@ export function createMoleculeTracker(panel,{escape,reduceMotion,onStep}) {
     return '<div class="tracker">'+(current()
       ? '<section class="tracker-card" aria-labelledby="tracker-heading"><h3 id="tracker-heading">Molecule Tracker</h3>'+
         '<div class="tracker-progress"><span id="tracker-position" aria-live="polite"></span>'+
-        '<progress id="tracker-meter" aria-labelledby="tracker-position"></progress></div>'+
+        '<div id="tracker-meter" class="tracker-meter" role="progressbar" aria-label="Route progress" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0">'+
+        '<span aria-hidden="true"></span></div></div>'+
         '<div class="tracker-stage" id="tracker-stage" role="group" aria-label="Current molecular structures"></div>'+
         '<p class="tracker-bond-only" id="tracker-bond-only" hidden>Bond changes shown. Equivalent atoms are unassigned.</p>'+
         '<div class="tracker-controls">'+
@@ -159,8 +160,10 @@ export function createMoleculeTracker(panel,{escape,reduceMotion,onStep}) {
       ? (before?'Before step ':'Step ')+ordinal+' of '+total
       : 'Start · '+total+(total===1?' step':' steps');
     const meter=query('#tracker-meter');
-    meter.max=total || 1;
-    meter.value=before?ordinal-1:ordinal;
+    const completed=before?ordinal-1:ordinal, maximum=total || 1;
+    meter.setAttribute('aria-valuemax',maximum);
+    meter.setAttribute('aria-valuenow',completed);
+    meter.style.setProperty('--tracker-progress',completed/maximum);
     query('[data-tracker="back"]').disabled=index===0;
     query('[data-tracker="forward"]').disabled=index===frames.length-1;
     const mapping=atomMapping(frame);

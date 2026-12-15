@@ -668,7 +668,11 @@ button.icon:not(:disabled):active { transform:scale(.96); }
   inherits:false;
   initial-value:0;
 }
-.route-halo { --halo-opacity:0; opacity:var(--halo-opacity); transition:opacity 280ms var(--ease); }
+.route-halo {
+  --halo-opacity:0; opacity:var(--halo-opacity); visibility:hidden;
+  transition:opacity 280ms var(--ease),visibility 280ms var(--ease);
+}
+.route-halo:is(.on-route,.search-match,.selected,.tracker-step) { visibility:visible; }
 .route-halo.on-route { --halo-opacity:.34; }
 .route-halo.search-match,.route-halo.selected { --halo-opacity:.63; }
 .route-forward,.route-reverse,.route-halo[data-route-direction]:not(.search-match,.selected) .route-center { display:none; }
@@ -730,8 +734,10 @@ button.icon:not(:disabled):active { transform:scale(.96); }
 .can-inspect-names .node-name,.metabolite.search-match .node-name,.metabolite.selected .node-name { pointer-events:auto; }
 .node-halo {
   --halo-opacity:0; fill:none; stroke:var(--accent); stroke-width:2.5px; opacity:var(--halo-opacity);
-  filter:drop-shadow(0 0 .65px var(--accent-ink)); transition:opacity var(--fast) var(--ease);
+  visibility:hidden; filter:drop-shadow(0 0 .65px var(--accent-ink));
+  transition:opacity var(--fast) var(--ease),visibility var(--fast) var(--ease);
 }
+.metabolite:is(.on-route,.search-match,.selected,.tracker-position,:focus-visible,:hover) .node-halo { visibility:visible; }
 #map .metabolite:focus { outline:none; }
 .metabolite.on-route .node-halo { --halo-opacity:.55; }
 .metabolite.search-match .node-halo,.metabolite.selected .node-halo,.metabolite:focus-visible .node-halo,.metabolite:hover .node-halo { --halo-opacity:1; }
@@ -876,7 +882,12 @@ button.icon:not(:disabled):active { transform:scale(.96); }
 }
 .tracker-card h3 { font-size:17px; margin:0 0 12px; }
 .tracker-progress { color:var(--secondary); font-size:13px; }
-.tracker-progress progress { width:100%; height:5px; accent-color:var(--accent); display:block; margin-top:8px; }
+.tracker-meter { height:5px; margin-top:8px; border-radius:999px; background:var(--card-divider); overflow:hidden; }
+.tracker-meter span {
+  display:block; height:100%; border-radius:inherit; background:var(--accent);
+  transform:scaleX(var(--tracker-progress,0)); transform-origin:left;
+  transition:transform var(--fast) var(--ease);
+}
 .tracker-stage {
   position:relative; display:grid; min-height:185px; align-content:center; text-align:center;
   padding:8px 0; font-size:13px; color:var(--secondary);
@@ -907,7 +918,7 @@ button.icon:not(:disabled):active { transform:scale(.96); }
 .tracker-controls .action { padding-inline:5px; }
 .tracker-controls button:disabled { opacity:.38; cursor:default; }
 /* Interpolate the glow without promoting individual SVG halos during a morph. */
-#atlas[data-tracking] :is(.route-halo,.node-halo) { transition-property:--halo-opacity; }
+#atlas[data-tracking] :is(.route-halo,.node-halo) { transition-property:--halo-opacity,visibility; }
 #atlas[data-tracking] .route-halo.on-route:not(.tracker-step) { --halo-opacity:.23; }
 #atlas[data-tracking] .route-halo.tracker-step { --halo-opacity:.9; }
 #atlas[data-tracking] .metabolite.tracker-position .node-halo { --halo-opacity:1; }
