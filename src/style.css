@@ -64,7 +64,7 @@
   --nadph:#088a77;
   --fad:#db57d9;
   --fadh2:#be32bc;
-  --metabolite-label-text:light-dark(#111820,#fff);
+  --metabolite-label-text:light-dark(#000,#fff);
   --shadow:0 16px 44px #1e2b451a,0 2px 8px #1b29391a;
   --fast:190ms;
   --layout-motion:330ms;
@@ -131,14 +131,36 @@ h1,h2,h3,p { margin:0; }
   position:relative;
   width:100%;
   height:100dvh;
-  overflow:hidden;
+  /* The overscanned map plane moves behind fixed controls. Focus must
+     never scroll this root when Directions brings a station into view. */
+  overflow:clip;
   isolation:isolate;
   background:radial-gradient(ellipse at 40% 24%,var(--canvas-glow),var(--canvas) 72%);
 }
+#map-plane {
+  --edge:0px;
+  position:absolute;
+  inset:calc(-1 * var(--edge));
+  overflow:clip;
+  contain:paint;
+  transform-origin:var(--edge) var(--edge);
+}
+#map-plane:has(> .whole-cell) { --edge:var(--motion-margin); will-change:transform; }
+#map-plane > #map.whole-cell {
+  box-sizing:content-box;
+  border:var(--edge) solid transparent;
+  width:calc(100% - 2 * var(--edge));
+  height:calc(100% - 2 * var(--edge));
+  overflow:visible;
+}
+.map-motion,.motion-captions { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.motion-captions.moving-matches { transform-origin:0 0; overflow:visible; will-change:transform; }
+.motion-captions .emphasis .enzyme-label { fill:var(--accent); stroke:var(--accent-ink); }
 #map { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:grab; -webkit-user-select:none; user-select:none; outline:none; }
 #map text,#map tspan { -webkit-user-select:none; user-select:none; }
 #map:focus-visible { outline-offset:-4px; }
-#map.dragging,#map.dragging .entity { cursor:grabbing; }
+#world { cursor:grab; }
+#map.dragging { cursor:grabbing; }
 #world.measure-viewport .node-name { font-size:32px; }
 #world.measure-viewport .branch-detail { transform:scale(1.6); }
 #world .metabolite.outside-viewport:not(:focus) > :not(.node-hit) { display:none; }
@@ -233,7 +255,7 @@ h1,h2,h3,p { margin:0; }
 .pane-button:focus-visible::before { outline:2px solid var(--accent); outline-offset:-2px; }
 .pane-header .pane-button svg { width:17px; height:17px; }
 #pane-title { font-size:23px; line-height:1.15; letter-spacing:-.52px; font-weight:670; overflow-wrap:anywhere; }
-#pane-eyebrow { color:var(--muted); font-size:12px; font-weight:550; margin:0 0 5px; }
+#pane-eyebrow { overflow-wrap:anywhere; color:var(--muted); font-size:12px; font-weight:550; margin:0 0 5px; }
 #search-fields { position:relative; z-index:1; padding:9px var(--panel-gutter) 0; }
 .panel-content { min-height:0; flex:1; overflow:auto; padding:10px var(--panel-gutter) 26px; scrollbar-width:thin; overscroll-behavior:contain; }
 #search-fields:not([hidden]) + .panel-content { padding-top:16px; }
@@ -253,7 +275,6 @@ h1,h2,h3,p { margin:0; }
 .grouped-list > .row,.grouped-list .regulation-toggle {
   min-height:48px; padding:9px 12px; border-radius:0;
 }
-.recent-list .row-text { overflow-wrap:anywhere; }
 .grouped-list :is(.row,.regulation-toggle):focus-visible { outline-offset:-3px; }
 .grouped-list > .row + .row,.grouped-list .regulation-list li + li,.endpoint-options > li + li { position:relative; }
 .grouped-list > .row + .row::before,.grouped-list .regulation-list li + li::before,.endpoint-options > li + li::before {
@@ -276,10 +297,12 @@ button.icon:not(:disabled):active { transform:scale(.96); }
 #context .symbol-mask { --symbol-mask-override:url("./icons/cell-bold.png"); }
 #zoom-in .symbol-mask { --symbol-mask-override:url("./icons/plus-bold.png"); }
 .endpoint-marker .symbol-mask { --symbol-mask-override:url("./icons/plus-endpoint.png"); }
-.item-icon [data-symbol="cell"] { --symbol-mask-override:url("./icons/cell-badge.png"); }
 .quiet { color:var(--secondary); }
 #search-form { position:relative; margin:0; display:flex; align-items:center; gap:9px; min-height:43px; padding:0 11px; border-radius:var(--pane-card-radius); background:var(--card-surface); color:var(--muted); }
-#search-form:focus-within { box-shadow:inset 0 0 0 1.5px var(--accent); }
+#search-form:focus-within::before,.endpoint-field:focus-within::before {
+  content:""; position:absolute; inset:0; z-index:1; pointer-events:none;
+  border:2px solid var(--accent); border-radius:inherit;
+}
 #search-form > span svg { width:17px; height:17px; display:block; }
 #search { flex:1; width:0; min-width:0; border:0; outline:0; background:none; padding:9px 0; color:var(--text); font-size:15px; }
 #search::placeholder { color:var(--muted); }
@@ -312,23 +335,27 @@ button.icon:not(:disabled):active { transform:scale(.96); }
 .row:active { background:var(--pressed); }
 .row strong { font-weight:540; }
 .row small { display:block; color:var(--muted); font-size:12px; margin-top:3px; }
-.row span:nth-last-child(2) { min-width:0; }
+.row-text { min-width:0; overflow-wrap:anywhere; }
+#recent-preview .row { gap:8px; }
+#pane-title,#recent-preview .row-text { -webkit-hyphens:auto; hyphens:auto; text-wrap:balance; }
+#recent-preview .row-text { letter-spacing:-.18px; }
 .item-icon {
   width:28px; height:28px; border-radius:50%; display:grid; place-items:center; flex:none;
   background:var(--item-fill,var(--metabolite-fill,var(--intermediate))); color:#fff;
 }
 .item-icon svg { width:15px; height:15px; stroke-width:2.8; }
-.item-icon :is([data-symbol="chemical"],[data-symbol="enzyme"],[data-symbol="trunk"],[data-symbol="loop"]),
-#sidebar .item-icon[data-category="compartment"] svg {
+.item-icon :is([data-symbol="chemical"],[data-symbol="enzyme"],[data-symbol="trunk"],[data-symbol="loop"]) {
   width:18px; height:18px;
 }
-#sidebar .item-icon[data-category="compartment"] svg:not(.symbol-mask) { stroke-width:2.4; }
 /* Sidebar badges share a palette across both appearances. */
 .item-icon[data-category="cat"] { --item-fill:#ff2c3c; }
 .item-icon[data-category="ana"] { --item-fill:#156bff; }
 .item-icon[data-category="shared"] { --item-fill:#168f9e; }
 .item-icon[data-category="transport"] { --item-fill:#8249e8; }
-.item-icon[data-category="compartment"] { --item-fill:#677dee; }
+.item-icon[data-category="compartment"] {
+  --item-fill:#5569d6;
+  font-size:13px; font-weight:670; line-height:1; letter-spacing:-.02em;
+}
 .row .trailing { flex:none; margin-left:auto; opacity:.72; }
 .row .trailing svg { display:block; width:13px; height:13px; }
 .sidebar-footer { padding:11px var(--panel-gutter); color:var(--muted); font-size:11px; display:flex; align-items:center; justify-content:space-between; }
@@ -376,6 +403,28 @@ button.icon:not(:disabled):active { transform:scale(.96); }
   left:calc(var(--sidebar-width) + 10px); bottom:var(--map-margin); transform-origin:bottom left;
 }
 .pane-open .popover.key-popover { left:calc(var(--sidebar-width) + var(--detail-width) + 10px); }
+.popover.context-gallery {
+  width:max-content; padding:18px; border-radius:10px;
+  right:calc(var(--map-margin) + var(--map-button) + 8px);
+}
+.context-tiles { display:flex; gap:18px; }
+.context-tile {
+  display:grid; justify-items:center; gap:8px; border:none; border-radius:10px;
+  background:transparent; color:light-dark(#000,#fff); font:inherit; font-size:13px; line-height:16px;
+  padding:0; font-weight:400;
+}
+.context-tile:focus-visible { outline-offset:5px; }
+.cell-preview {
+  display:block; width:69px; height:56px; border-radius:10px; overflow:hidden;
+  border:1px solid var(--border); transition:filter var(--fast);
+}
+.context-tile[aria-pressed="true"] .cell-preview { border:2px solid var(--accent); }
+.context-tile:active .cell-preview { filter:brightness(.88); }
+.cell-preview > path {
+  stroke:light-dark(#63777280,#e3f4ff75); vector-effect:non-scaling-stroke; stroke-width:.65px;
+}
+.cell-preview g { stroke-width:135px; opacity:.48; }
+.cell-preview g:last-child { stroke-width:230px; opacity:1; }
 .cell-choices { display:grid; gap:2px; margin-top:9px; }
 .cell-choice {
   display:flex; align-items:center; justify-content:space-between; gap:8px; text-align:left;
@@ -428,7 +477,8 @@ button.icon:not(:disabled):active { transform:scale(.96); }
 .detail-card.grouped-list { padding:0; }
 .detail-card > dl { margin:0; }
 .detail-card > p { margin:0; }
-.detail-card > .detail-copy { color:light-dark(#000,#fff); }
+.detail-card > .detail-copy { color:light-dark(#000,#fff); overflow-wrap:anywhere; }
+.detail-aliases { margin:0; padding:0; list-style:none; display:grid; gap:3px; }
 .structure-diagram { display:grid; place-items:center; min-height:72px; padding:4px 0; }
 .structure-diagram img { display:block; width:auto; height:auto; max-width:100%; }
 :root[data-theme="dark"] .structure-diagram img { filter:invert(1); }
@@ -466,10 +516,8 @@ button.icon:not(:disabled):active { transform:scale(.96); }
   content:""; position:absolute; inset:0 0 auto 43px; height:1px;
   background:var(--card-divider); pointer-events:none;
 }
-.endpoint-field:focus-within {
-  z-index:1; box-shadow:inset 0 0 0 1.5px var(--accent);
-}
-.endpoint-field:focus-within::after { display:none; }
+.endpoint-field:focus-within { z-index:1; }
+.endpoint-group:focus-within .endpoint-field::after { display:none; }
 .endpoint-marker {
   position:relative; display:grid; place-items:center; width:20px; height:20px; margin:auto;
   border-radius:50%; background:var(--accent); color:#fff; cursor:text;
@@ -505,7 +553,7 @@ button.icon:not(:disabled):active { transform:scale(.96); }
 :is(.suggestion-list,.endpoint-options) > [role="option"]:hover { background:var(--hover); }
 :is(.suggestion-list,.endpoint-options) > [role="option"][aria-selected="true"] { background:var(--selected); }
 :is(.suggestion-list,.endpoint-options) > [role="option"]:active { background:var(--pressed); }
-.suggestion-list .row-text,.endpoint-options li > span:last-child { min-width:0; overflow-wrap:anywhere; }
+.endpoint-options li > span:last-child { min-width:0; overflow-wrap:anywhere; }
 .endpoint-options strong { display:block; font-weight:540; }
 .endpoint-options small { display:block; color:var(--muted); font-size:12px; margin-top:3px; }
 #direction-result:empty { display:none; }
@@ -532,10 +580,26 @@ button.icon:not(:disabled):active { transform:scale(.96); }
 .route-card[data-current] :is(.route-choice,.route-reaction-toggle):focus-visible { outline-color:var(--accent-ink); }
 .route-card-heading { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
 .route-card-heading strong { font-size:21px; font-weight:680; letter-spacing:-.025em; }
-.route-card-heading > span,.route-card-via,.route-card-entry > span:last-child { color:var(--route-card-meta); }
+.route-card-note,.route-card-entry > span:last-child { color:var(--route-card-meta); }
+.route-card-summary { display:grid; min-width:0; gap:8px; overflow-wrap:anywhere; }
 .route-card-energy { font-weight:650; }
-.route-card-ledger { display:grid; gap:4px; }
-.route-card-entry { display:grid; grid-template-columns:3.25em minmax(0,1fr); gap:6px; }
+.route-card-ledger {
+  display:grid; grid-template-columns:fit-content(40%) minmax(min-content,1fr); gap:4px 8px;
+  font-variant-numeric:tabular-nums;
+}
+.route-card-entry { display:grid; grid-column:1/-1; grid-template-columns:subgrid; }
+/* Long carrier names share a column without pushing ATP and NAD sideways. */
+.route-card-summary > .route-card-ledger .route-card-symbol {
+  grid-template-columns:3.5em minmax(0,1fr); column-gap:8px;
+}
+.route-card-entry > span:first-child { min-width:3.25em; text-wrap:balance; }
+.route-card-entry > span:last-child {
+  display:flex; align-items:baseline; gap:.25em; overflow-wrap:normal;
+}
+.route-card-entry .quantity { white-space:nowrap; }
+.route-card-requires { display:grid; gap:4px; }
+.route-card-requires strong { font-weight:620; }
+.route-card-requires .route-card-ledger { grid-template-columns:fit-content(69%) minmax(min-content,1fr); }
 .route-reaction-toggle {
   display:flex; align-items:center; gap:6px; width:calc(100% - 32px); margin-inline:16px; padding:10px 0;
   color:inherit; background:transparent; border:0; border-top:1px solid var(--route-card-divider);
@@ -572,7 +636,8 @@ button.icon:not(:disabled):active { transform:scale(.96); }
 .outer-membrane { fill:var(--ims); stroke:var(--outer); stroke-width:3.6px; }
 .inner-membrane { fill:url(#matrix-tint); stroke:var(--inner); stroke-width:3.6px; }
 /* Reference swatches are paired by location across the two appearances. */
-#map.has-plate {
+#map.has-plate,.cell-preview,.motion-captions { --map-halo:light-dark(#f6f4eb,#29374a); }
+#map.has-plate,.cell-preview {
   --plate-extracellular:light-dark(#8edbf6,#1d347a);
   --plate-cytosol:light-dark(#f6f4eb,#34445b);
   --plate-matrix:light-dark(#c2e3a4,#265d56);
@@ -582,7 +647,6 @@ button.icon:not(:disabled):active { transform:scale(.96); }
   --plate-peroxisome:light-dark(#eadcf0,#474667);
   --plate-lysosome:light-dark(#f0dcdb,#594756);
   --plate-canaliculus:light-dark(#cfe8e2,#295361);
-  --map-halo:light-dark(#f6f4eb,#29374a);
   background-color:var(--plate-extracellular);
 }
 .has-plate .geography > [data-compartment] { stroke:none; }
@@ -603,7 +667,8 @@ button.icon:not(:disabled):active { transform:scale(.96); }
 }
 .region.matrix .landmark-label { fill:var(--matrix-text); }
 .has-plate .geography .region { opacity:var(--location-detail,1); }
-.has-plate:not(.show-location-labels) .geography .region { visibility:hidden; }
+.has-plate:not(.show-location-labels) .geography .region:not(.area-name),
+.whole-cell:not(.show-areas) .geography .area-name { visibility:hidden; }
 .has-plate .geography .region .landmark-label {
   font-size:var(--location-font-size,13px);
   letter-spacing:var(--location-letter-spacing,.33em);
@@ -626,7 +691,7 @@ button.icon:not(:disabled):active { transform:scale(.96); }
 }
 .plate-heading {
   --screen-unit:1px;
-  transform:scale(var(--plate-heading-scale,1));
+  transform:scale(calc(var(--plate-heading-scale,1) * var(--title-size,1)));
   transform-origin:0 0;
 }
 .straight-pathway-label,.use-straight-pathway-labels .curved-pathway-label { display:none; }
@@ -646,8 +711,8 @@ button.icon:not(:disabled):active { transform:scale(.96); }
 .shared { --road:var(--shared); }
 .transport { --road:var(--transport); }
 .secondary { --road:var(--side); }
-.corridor-detail:not(.search-match,.selected,.on-route) { opacity:var(--corridor-detail,1); }
-#map:not(.show-detail-corridors) .corridor-detail:not(.search-match,.selected,.on-route) { visibility:hidden; }
+.corridor-detail:not(.search-match,.selected,.on-route,.revealed-family,.tracker-step,.tracker-position) { opacity:var(--corridor-detail,1); }
+#map:not(.show-detail-corridors) .corridor-detail:not(.search-match,.selected,.on-route,.revealed-family,.tracker-step,.tracker-position) { visibility:hidden; }
 .road.working-model .shaft { stroke-dasharray:2 10; }
 .shaft { stroke:var(--road); stroke-width:calc(7px * var(--overview-stroke,1)); }
 .road.reversible .shaft { stroke-width:calc(6px * min(1.34,var(--overview-stroke,1))); }
@@ -690,7 +755,7 @@ button.icon:not(:disabled):active { transform:scale(.96); }
 }
 .enzyme-caption { opacity:var(--enzyme-detail); pointer-events:none; }
 .local-annotation { opacity:var(--local-detail); pointer-events:none; }
-.can-inspect-enzymes .enzyme-caption,.can-inspect-details .local-annotation { pointer-events:auto; }
+.can-inspect-enzymes .enzyme-caption,.can-inspect-details .local-annotation { pointer-events:var(--local-interaction,auto); }
 .enzyme-caption.search-match,.local-annotation.search-match,
 .enzyme-caption.selected,.local-annotation.selected,.local-annotation.route-endpoint { opacity:1; pointer-events:auto; }
 /* Leave fully transparent detail out of the SVG render tree. */
@@ -747,7 +812,7 @@ button.icon:not(:disabled):active { transform:scale(.96); }
 .entity:is(.search-match,.selected) :is(.enzyme-label,.landmark-label) {
   fill:var(--accent); stroke:var(--accent-ink);
 }
-.small-molecule:is(.search-match,.selected) .branch-label { stroke:var(--accent); }
+.small-molecule:is(.search-match,.selected,.route-endpoint) .branch-label { stroke:var(--accent); }
 .entity.search-match .carrier-shape,.entity.selected .carrier-shape { stroke:var(--accent); stroke-width:3px; }
 .route-endpoint .carrier-shape { stroke:var(--accent); stroke-width:2.4px; }
 .entity:hover .landmark-label { fill:var(--map-label); }
@@ -888,8 +953,14 @@ button.icon:not(:disabled):active { transform:scale(.96); }
   transform:scaleX(var(--tracker-progress,0)); transform-origin:left;
   transition:transform var(--fast) var(--ease);
 }
+/* Measure the itinerary at the actual card width and text size. A title
+   wrapping onto another line must never displace an unchanged molecule. */
+.tracker-titles { display:grid; }
+.tracker-reaction { grid-area:1/1; font-weight:580; overflow-wrap:anywhere; }
+.tracker-reaction[aria-hidden] { visibility:hidden; }
+.tracker-reaction[aria-hidden]::before { content:attr(data-title); }
 .tracker-stage {
-  position:relative; display:grid; min-height:185px; align-content:center; text-align:center;
+  position:relative; display:grid; min-height:185px; align-content:start; text-align:center; overflow:clip;
   padding:8px 0; font-size:13px; color:var(--secondary);
 }
 .tracker-structures {
@@ -903,8 +974,9 @@ button.icon:not(:disabled):active { transform:scale(.96); }
 .tracker-molecule-expanded .tracker-art { height:185px; }
 .tracker-molecule-expanded .tracker-art svg { max-height:185px; }
 .tracker-art svg ellipse[class^="atom-"] { display:none; }
-:root[data-theme="dark"] .tracker-art .tracker-depiction { filter:invert(1) brightness(.91); }
-:root[data-theme="dark"] .tracker-bond-mark { filter:brightness(1.0989) invert(1); }
+/* Both the live SVG and transition canvas use this ink. Inline RDKit paint
+   is normalized when the figure is mounted, including filled wedges. */
+.tracker-depiction { color:light-dark(#161e28,#f2f4f8); }
 .tracker-molecule-morph { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
 .tracker-morphing .tracker-art svg { visibility:hidden; }
 .tracker-bond-mark { stroke:var(--bond-color) !important; stroke-width:6px !important; fill:none !important; opacity:.72; }
@@ -924,3 +996,126 @@ button.icon:not(:disabled):active { transform:scale(.96); }
 #atlas[data-tracking] .metabolite.tracker-position .node-halo { --halo-opacity:1; }
 #atlas[data-tracking] .metabolite.tracker-position .node-dot { stroke:var(--accent); }
 #atlas[data-tracking] .metabolite.tracker-position .node-name { visibility:visible; opacity:1; }
+
+/* Selection-only disclosure and signed regulation use the established
+   foreground, outline and regulatory colors in both appearances. */
+.regional-regulation text {
+  font:620 13px system-ui,sans-serif; paint-order:stroke fill; stroke:var(--map-halo);
+  stroke-width:3px; stroke-linejoin:round;
+}
+.regional-regulation .activator { fill:var(--activation); }
+.regional-regulation .inhibitor { fill:var(--inhibition); }
+
+/* Whole-cell composition. Keep membrane weights in screen units
+   while the lumen and the transport windows occupy atlas space. */
+/* The motion canvas samples the same text color as the key and branch labels. */
+#map.whole-cell { color:var(--metabolite-label-text); }
+#map.whole-cell .geography > [data-compartment] {
+  stroke:light-dark(#66736166,#c9e2ff52);
+  vector-effect:non-scaling-stroke;
+  stroke-width:1.15px;
+}
+#map.whole-cell .geography > [data-compartment="innerMito"] {
+  stroke:light-dark(#68986199,#8bb7a889);
+  stroke-width:1.55px;
+}
+#map.whole-cell .geography > [data-compartment="erTube"],.cell-preview > [data-compartment="erTube"] {
+  fill:var(--plate-er); fill-rule:evenodd; stroke:light-dark(#a7bed3,#577196);
+}
+#map.whole-cell .geography > [data-compartment="cell"] {
+  stroke:light-dark(#5f99ac88,#a8caff7a); stroke-width:1.65px;
+}
+#map.whole-cell .district-detail:not(.selected,.on-route,.search-match,.revealed-family,.tracker-step,.tracker-position) {
+  opacity:var(--district-detail,1);
+}
+#map.whole-cell:not(.show-district) .district-detail:not(.selected,.on-route,.search-match,.revealed-family,.tracker-step,.tracker-position) {
+  visibility:hidden;
+}
+#map.whole-cell .road[data-rank="2"] .shaft {
+  stroke-width:var(--principal-width,7px);
+}
+#map.whole-cell .reversible[data-rank="2"] .shaft {
+  stroke-width:var(--paired-width,6px);
+}
+#map.whole-cell .road[data-rank="0"] .shaft {
+  stroke-width:var(--light-width,7px);
+}
+#map.whole-cell .shaft.transport {
+  stroke-dasharray:calc(10px * var(--plate-symbol-scale,1) - var(--dash-extra,0px))
+    calc(6px * var(--plate-symbol-scale,1) + var(--dash-extra,0px));
+  stroke-dashoffset:calc(-.5 * var(--dash-extra,0px));
+}
+#map.whole-cell marker:not(#arrow-secondary) .arrow {
+  transform:translateX(var(--arrow-tip,0)) scale(var(--arrow-x,1),var(--arrow-y,1));
+}
+#map.whole-cell .geography .branch-shaft {
+  stroke-width:calc(var(--guide-weight,2.35) * 1px);
+  stroke-dasharray:calc(var(--guide-weight,2.35) * 4px) calc(var(--guide-weight,2.35) * 3px);
+}
+#map.whole-cell .geography .landmark-label {
+  stroke:var(--map-halo); stroke-width:3px; stroke-linejoin:round;
+}
+#map.whole-cell .geography .pathway-title .landmark-label {
+  font-size:11px; letter-spacing:.063em; font-weight:720;
+}
+#map.whole-cell .geography [data-entity="pathway:phospholipids"] .landmark-label {
+  font-size:10px; letter-spacing:-.019em;
+}
+#map.whole-cell .geography .region {
+  --location-letter-spacing:.17em;
+  --location-font-size:11px;
+}
+#map.whole-cell .geography .area-name {
+  --location-font-size:13px;
+  --location-letter-spacing:.07em;
+}
+#map.whole-cell .geography .area-name.matrix { --location-font-size:14px; --location-letter-spacing:.04em; }
+#map.whole-cell .geography [data-structure="peroxisome"] { --location-letter-spacing:.032em; }
+#map.whole-cell .geography [data-structure="droplet"] {
+  --location-font-size:12px;
+  --location-letter-spacing:-.045em;
+}
+#map.whole-cell .geography .area-name .landmark-label {
+  stroke-width:3.75px;
+  font-weight:690;
+}
+#map.whole-cell .geography .pool-label .landmark-label {
+  fill:var(--map-label); letter-spacing:0; font-weight:600;
+}
+#map.whole-cell .geography .landmark-label.abbreviated {
+  font-size:10px; letter-spacing:-.01em;
+}
+#map.whole-cell .geography .region { pointer-events:none; }
+#map.whole-cell .geography .region.pool-label {
+  opacity:var(--pathway-reveal,1);
+}
+/* Exactly one caption per station. Interaction exposes the station
+   name even below its usual threshold, including keyboard navigation. */
+#map.whole-cell .named-at-fit:is(.search-match,.selected,.tracker-position,:focus-visible) .pool-label {
+  display:none;
+}
+#map.whole-cell.show-location-labels .metabolite:is(.search-match,.selected,.tracker-position,:focus-visible) .node-name {
+  font-size:calc(10.5 * var(--screen-unit,1px));
+}
+#map.whole-cell.show-location-labels .named-at-fit:not(.search-match,.selected,.tracker-position,:focus-visible):has(.pool-label:not(.label-below-zoom)) .node-name {
+  visibility:hidden;
+}
+/* A family can open early and occupy an overview label's space. Use
+   the smaller district name as soon as the station layer is visible. */
+#map.whole-cell.show-location-labels.show-major-detail .named-at-fit .node-name { opacity:1; }
+#map.whole-cell .enzyme-label { font-size:min(13px,calc(15 * var(--screen-unit,1px))); }
+#map.whole-cell .geography > [data-compartment="erGlucose"] { stroke:none; }
+#map.whole-cell.show-node-detail .geography > :is(.outer-membrane,.inner-membrane,.peroxisome,.lysosome) {
+  stroke-width:2.5px;
+}
+#map.whole-cell .geography .label-below-zoom { display:none; }
+#map.whole-cell .node-halo.hub { r:calc(var(--hub-radius,9.2px) + 5px); }
+#map.whole-cell .node-dot.hub { r:var(--hub-radius,9.2px); }
+#map.whole-cell .node-name { stroke-width:max(3px,.19em); }
+/* A selected route may fit between two zoom stops. Keep its station
+   names at reading contrast as soon as their label layer is present. */
+#map.whole-cell .metabolite.on-route .node-name { opacity:1; }
+#map.whole-cell .major .node-name {
+  --label-size-cap:61px;
+  --label-screen-size:calc(11 * var(--screen-unit,1px));
+}

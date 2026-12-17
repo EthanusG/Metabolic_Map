@@ -541,19 +541,19 @@ export const reactionAbout = {
   mcee: 'Inverts the configuration of methylmalonyl-CoA so the mutase can act on it.',
   mcm: 'Rearranges methylmalonyl-CoA to succinyl-CoA with an adenosylcobalamin cofactor.',
   msaDehydrogenase: 'Oxidizes malonate semialdehyde to acetyl-CoA, completing the uracil carbon route.',
-  mvk: 'Phosphorylates mevalonate, the first committed step of sterol synthesis.',
+  mvk: 'Uses ATP to convert mevalonate to mevalonate 5-phosphate. This pathway supplies building blocks for sterols and other isoprenoids.',
   pmvk: 'Phosphorylates mevalonate 5-phosphate to the diphosphate, the second activation step toward isoprene units.',
   mvd: 'Decarboxylates and dephosphorylates mevalonate diphosphate to isopentenyl diphosphate, releasing the first isoprene unit.',
   idi: 'Isomerizes isopentenyl diphosphate to dimethylallyl diphosphate, the primer that condenses with further isoprene units.',
   gpps: 'Condenses one isoprene unit onto dimethylallyl diphosphate, forming geranyl diphosphate.',
   fpps: 'Adds a second isoprene unit to geranyl diphosphate, producing farnesyl diphosphate.',
-  sqs: 'Condenses two farnesyl diphosphates head to head, reducing one NADPH and releasing both pyrophosphates.',
+  sqs: 'Joins two farnesyl diphosphates to form squalene. The reaction oxidizes NADPH to NADP⁺ and releases two pyrophosphates.',
   sqle: 'Epoxidizes squalene with molecular oxygen and NADPH, making the ring closure possible.',
   lss: 'Cyclizes oxidosqualene into lanosterol, the first sterol of the pathway.',
   cyp51: 'Removes the 14α-methyl group through three oxidative cycles, the rate-limiting demethylation of sterol synthesis.',
   tm7sf2: 'Reduces the Δ14 double bond, one of the late modifications on the way to cholesterol.',
   c4demethyl2: 'Removes the second C4 methyl group with oxygen and NADPH, completing the demethylation of zymosterol.',
-  ebp: 'Isomerizes the Δ8 double bond to Δ7, a step sterol synthesis shares with the emopamil-binding protein.',
+  ebp: 'Shifts a double bond in zymosterol from Δ8 to Δ7, forming dehydrolathosterol.',
   sc5d: 'Introduces the Δ5 double bond with oxygen and NADH.',
   dhcr7: 'Reduces the Δ7 double bond to form desmosterol, the last step before the final reduction.',
   dhcr24: 'Reduces the Δ24 double bond of desmosterol to cholesterol.',
@@ -994,10 +994,19 @@ for (const family of [...reactionFamilies, ...reactionFamiliesExtra]) for (const
 export const poolAboutFor = (profile, poolId, chemicalId) =>
   poolAbout[poolId] || profile?.poolNotes?.[poolId] || chemicalAbout[chemicalId] || null;
 
+// Preserve the qualification in the register without a course citation in the UI.
+export function regulationAboutFor(id,entry) {
+  if (id==='gdh' && entry.regulator==='ADP / GDP')
+    return 'In this model, ADP and GDP favor oxidative deamination of glutamate.';
+  if (id==='adss' && entry.regulator==='AMP')
+    return 'AMP feedback limits entry into the adenylate branch. Evidence for this mammalian model comes from the mouse enzyme.';
+  return entry.description;
+}
+
 export const reactionAboutFor = (id, reaction) =>
   reactionAbout[id] || reaction?.about || reaction?.description || familyById.get(id) || null;
 
-export const pathwayAboutFor = (id, route) => pathwayAbout[id] || route?.note || null;
+export const pathwayAboutFor = (id, route) => route?.about || pathwayAbout[id] || route?.note || null;
 
 export const pathwayAbout = {
   glycolysis: 'Converts one glucose into two pyruvate and is the trunk every hexose enters. Two ATP are invested and four recovered, the aldolase split doubling the payoff. Per glucose.',

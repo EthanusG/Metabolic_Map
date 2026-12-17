@@ -5,11 +5,11 @@ const minimumGap = 48;
 const dot = (ax,ay,bx,by) => ax*bx+ay*by;
 const cross = (ax,ay,bx,by) => ax*by-ay*bx;
 
-export function crossingCuts(lanes, strokeScale) {
-  const clearance = 9*strokeScale;
+export function crossingCuts(lanes, strokeScale, clearance = 9*strokeScale, gap = minimumGap) {
   const cells = new Map();
   const contacts = new Map();
   const cuts = lanes.map(() => []);
+  const forks = lanes.map(() => []);
   for (const [index,{points}] of lanes.entries()) {
     let distance = 0;
     for (let i=1;i<points.length;i++) {
@@ -27,7 +27,13 @@ export function crossingCuts(lanes, strokeScale) {
           for (const other of nearby) {
             if (other.index===index || seen.has(other)) continue;
             seen.add(other);
-            collectContact(edge,other,lanes,contacts,clearance);
+            const lane=lanes[index], near=lanes[other.index];
+            if (lane.joined && lane.id===near.id) {
+              if (lane.reverse!==near.reverse && lane.part!==near.part) {
+                const [under,over]=lane.reverse ? [edge,other] : [other,edge];
+                forkCrossing(under,over,forks[under.index],clearance);
+              }
+            } else collectContact(edge,other,lanes,contacts,clearance);
           }
           nearby.push(edge);
           cells.set(key,nearby);
@@ -54,15 +60,34 @@ export function crossingCuts(lanes, strokeScale) {
     const stop=lane.length-lane.arrowClearance;
     const widened=mergeRanges(ranges,clearance).filter(range=>range.stop-range.start>=clearance/2)
       .map(range=>{
-        const padding=Math.max(0,(minimumGap-(range.stop-range.start))/2);
+        const padding=Math.max(0,(gap-(range.stop-range.start))/2);
         return {start:Math.max(start,range.start-padding),stop:Math.min(stop,range.stop+padding)};
       });
-    return cutShapes(lane.points,mergeRanges(widened,clearance),clearance);
+    return cutShapes(lane.points,mergeRanges(widened,clearance),clearance)+forks[index].join('');
   });
+}
+
+// Opposite lanes of a fork cross just beyond their separate knots.
+// Cut only a true intersection. A proximity mask here would erase
+// the gradual departure of the two arms from their common tangent.
+function forkCrossing(under,over,cuts,clearance) {
+  const sine=cross(under.ux,under.uy,over.ux,over.uy);
+  if (Math.abs(sine)<1e-6) return;
+  const dx=over.x-under.x,dy=over.y-under.y;
+  const a=cross(dx,dy,over.ux,over.uy)/sine;
+  const b=cross(dx,dy,under.ux,under.uy)/sine;
+  // Adjacent samples must own a shared vertex only once (even-odd clip).
+  if (a<0 || a>=under.length || b<0 || b>=over.length) return;
+  const x=under.x+a*under.ux, y=under.y+a*under.uy;
+  const radius=.30*clearance, extent=1.8*radius/Math.abs(sine);
+  const ends=[[extent,radius],[extent,-radius],[-extent,-radius],[-extent,radius]];
+  cuts.push('M '+ends.map(([t,n])=>
+    (x+over.ux*t-over.uy*n).toFixed(2)+' '+(y+over.uy*t+over.ux*n).toFixed(2)).join(' L ')+' Z ');
 }
 
 function collectContact(a,b,lanes,contacts,clearance) {
   let first=lanes[a.index], second=lanes[b.index];
+  if (first.sharedLane && first.sharedLane===second.sharedLane) return;
   if (first.id===second.id && (first.reverse===second.reverse || first.part===second.part)) return;
   if (first.order>second.order) {
     [first,second]=[second,first];
@@ -96,8 +121,9 @@ function collectContact(a,b,lanes,contacts,clearance) {
 }
 
 function nearPool(lane,distance,clearance) {
-  if (distance<2*clearance) return lane.startPool;
-  if (lane.length-distance<2*clearance) return lane.endPool;
+  const limit=lane.composition ? Math.min(lane.length/2,4.6*clearance) : 2*clearance;
+  if (distance<limit) return lane.startPool;
+  if (lane.length-distance<limit) return lane.endPool;
 }
 
 // A capsule is a strip along the overpass plus a disk at either end.

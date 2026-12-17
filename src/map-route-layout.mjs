@@ -1,5 +1,4 @@
-// Directions use station occurrences, since a pool printed as a side
-// participant or in another part of the drawing is not a connected lane.
+// Projection only. Nothing in this module decides biochemical reachability.
 function pathEnds(d) {
   const coordinates=d.match(/-?[\d.]+/g).map(Number);
   return [coordinates.slice(0,2),coordinates.slice(-2)];
@@ -44,17 +43,22 @@ function drawnGuides(geography) {
     return station;
   }
   return (geography.guides || []).flatMap((guide,index)=>{
-    const [from,to]=pathEnds(guide.d).map(nearest);
+    const [from,to]=geography.composition ? [guide.from,guide.to] : pathEnds(guide.d).map(nearest);
     return from && to && from!==to?[{from,to,index}]:[];
   });
+}
+
+// The same local participant may occur next to many different reactions.
+// Address its exact instance, including a non-local compartment suffix.
+export function localMarker(network,road,pool) {
+  const [chemical,compartment]=pool.split('.');
+  return 'local:'+road+':'+(compartment===network[road].location?chemical:pool);
 }
 
 export function mapRouteLayout(geography, network) {
   const {nodes,streets,representatives}=geography;
   const poolAt=station=>nodes[station].pool || station;
   const roads=new Map();
-  const guides=new Map(drawnGuides(geography).map(({from,to,index})=>[from+'>'+to,index]));
-
   function links(id) {
     const road=representatives?.[id] || id;
     if (!roads.has(road)) roads.set(road,streets[road]?roadLinks(streets[road],nodes):[]);
@@ -67,46 +71,35 @@ export function mapRouteLayout(geography, network) {
       if (direction*terms[pool]>0) return pool;
       if (id===road) return;
       const missing=Object.keys(original).filter(id=>direction*original[id]>0 && !terms[id]);
-      const replacements=Object.keys(terms).filter(id=>direction*terms[id]>0 && !original[id]);
+      const replacements=Object.keys(terms).filter(key=>direction*terms[key]>0 && !original[key] &&
+        (!geography.composition || network[id].routing.pairs.some(pair=>pair[direction<0?0:1]===key)));
       if (missing.length===1 && missing[0]===pool && replacements.length===1) return replacements[0];
     }
     return drawn.flatMap(link=>{
       const from=match(link.fromStation,-1), to=match(link.toStation,1);
+      // At a coupled junction an input can geometrically reach both exits.
+      // The teaching model says which correspondences the Tracker can use.
+      const pairs=network[id].routing?.pairs;
+      if (geography.composition && pairs?.length && !pairs.some(([a,b])=>a===from && b===to)) return [];
       return from && to?[{...link,from,to,road}]:[];
     });
   }
 
-  const continuation=(from,to)=>guides.get(from+'>'+to);
-  const follows=(before,after)=>!before || before.toStation===after.fromStation ||
-    continuation(before.toStation,after.fromStation)!==undefined;
-  function display(paths) {
-    const roads={}, stations=new Set(), connections=new Set();
-    for (const path of paths) {
-      for (const [i,step] of path.entries()) {
-        const {road,parts,fromStation,toStation,direction}=step;
-        const lanes=roads[road] ??= [];
-        for (const part of parts) {
-          const lane=(direction>0?'forward:':'reverse:')+part;
-          if (!lanes.includes(lane)) lanes.push(lane);
-        }
-        stations.add(fromStation);
-        stations.add(toStation);
-        if (i) {
-          const index=continuation(path[i-1].toStation,fromStation);
-          if (index!==undefined) connections.add(index);
-        }
-      }
-    }
-    return {roads,stations:[...stations],guides:[...connections]};
-  }
-  return {links,follows,display};
+  return {links};
+}
+
+// A shared road can illustrate a forward round without supporting the
+// reverse chemistry. Never paint a forward-only arrow as its inverse.
+export function stepRoad(geography,network,id,count) {
+  const road=geography.representatives?.[id] || id;
+  return geography.streets[road] && (count>0 || network[road].direction==='⇌')?road:null;
 }
 
 // A named pathway may intentionally cover several branches. The map can
 // focus each connected piece while the sidebar retains the full chemistry.
 export function pathwayMapSections(geography,network,steps,startPool) {
-  const {nodes,streets,representatives}=geography;
-  const segments=[], adjacent=new Map();
+  const {nodes,streets}=geography;
+  const segments=[], adjacent=new Map(), details=[];
   function add(segment) {
     segments.push(segment);
     for (const end of [segment.from,segment.to]) {
@@ -116,9 +109,12 @@ export function pathwayMapSections(geography,network,steps,startPool) {
   }
   for (const [id,count] of Object.entries(steps)) {
     if (!count) continue;
-    const road=representatives?.[id] || id, street=streets[road];
-    const reverse=count<0;
-    if (!street || (reverse && network[road].direction!=='⇌')) continue;
+    const road=stepRoad(geography,network,id,count);
+    if (!road) {
+      details.push(id);
+      continue;
+    }
+    const street=streets[road],reverse=count<0;
     for (const [index,part] of [street,...(street.extra || [])].entries()) {
       const [start,end]=partEnds(road,part);
       add({id,road,from:reverse?end:start,to:reverse?start:end,
@@ -158,8 +154,77 @@ export function pathwayMapSections(geography,network,steps,startPool) {
     const entry=[...inputs].filter(id=>nodes[id] && !outputs.has(id));
     const exit=[...outputs].filter(id=>nodes[id] && !inputs.has(id));
     const startsHere=[...stations].some(id=>(nodes[id].pool || id)===startPool);
-    sections.push({roads,guides,stations:[...stations],reactions:[...reactions],points,entry,exit,startsHere});
+    sections.push({roads,guides,details:[],stations:[...stations],reactions:[...reactions],points,entry,exit,startsHere});
   }
-  return sections.sort((a,b)=>b.reactions.length-a.reactions.length ||
+  // Associate an undrawn step with a section at a shared canonical pool.
+  // Never fabricate a segment or weld physically separate drawing sections.
+  const unanchored={roads:{},guides:[],stations:[],reactions:[],details:[],points:[],entry:[],exit:[],detailOnly:true};
+  for (const id of details) {
+    const participants=network[id].backbone;
+    const section=sections.find(s=>s.stations.some(k=>participants.includes(nodes[k].pool || k))) || unanchored;
+    section.reactions.push(id);
+    section.details.push(id);
+    for (const k of participants) if (nodes[k] && !section.stations.includes(k)) section.stations.push(k);
+  }
+  if (unanchored.details.length) sections.push(unanchored);
+  return sections.sort((a,b)=>Number(!!a.detailOnly)-Number(!!b.detailOnly) || b.reactions.length-a.reactions.length ||
     Number(b.startsHere)-Number(a.startsHere));
+}
+
+// Default selection covers the entire pathway. A user can still inspect each
+// physical section independently. Include canonical side endpoints when they
+// are the requested endpoints or participate in more than one route step.
+export function projectRoute(geography,network,steps,from,to,sections=pathwayMapSections(geography,network,steps,from)) {
+  const roads={},stations=new Set(),guides=new Set(),points=[],details=[];
+  for (const section of sections) {
+    for (const [road,lanes] of Object.entries(section.roads)) {
+      roads[road]=[...new Set([...(roads[road] || []),...lanes])];
+    }
+    for (const id of section.stations) stations.add(id);
+    for (const id of section.guides) guides.add(id);
+    points.push(...section.points);
+    details.push(...section.details);
+  }
+  const occurrences=new Map(), local=new Set();
+  const terminals=[...new Set([from,to].filter(Boolean))];
+  const layout=geography.composition && mapRouteLayout(geography,network);
+  for (const id of Object.keys(steps)) {
+    if (layout && !steps[id]) continue;
+    // A grouped step already has its own physical endpoints in the trace.
+    // Do not also light up the same chain length on a bypass that the
+    // selected itinerary never uses. Explicit start and end pools win.
+    const links=layout ? layout.links(id) : [];
+    if (layout) {
+      const road=stepRoad(geography,network,id,steps[id]);
+      for (const p of terminals) {
+        if (!road || !network[id].terms[p]) continue;
+        const end=links.find(link=>link.from===p || link.to===p);
+        if (end) {
+          const station=end.from===p?end.fromStation:end.toStation;
+          // Entry/exit guides used to light only when a second reaction
+          // happened to have the canonical station as its endpoint.
+          if (station!==p && geography.nodes[p]) {
+            const i=geography.guides.findIndex(g=>g.from===p && g.to===station || g.to===p && g.from===station);
+            if (i>=0) {
+              stations.add(p);
+              guides.add(i);
+            }
+          }
+        } else if (network[road].terms[p] && ![geography.streets[road],...geography.streets[road].extra].some(
+          part=>[part.from,part.to].some(s=>s && (geography.nodes[s].pool || s)===p))) {
+          local.add(localMarker(network,road,p));
+        }
+      }
+    }
+    for (const key of network[id].backbone) {
+      const represented=links.some(p=>p.from===key && p.fromStation!==key || p.to===key && p.toStation!==key);
+      if (represented && key!==from && key!==to) continue;
+      occurrences.set(key,(occurrences.get(key) || 0)+1);
+    }
+  }
+  for (const [key,n] of occurrences) {
+    if ((n>1 || !layout && (key===from || key===to)) && geography.nodes[key]) stations.add(key);
+  }
+  return {roads,points,details,stations:[...stations],guides:[...guides],local:[...local],
+    reactions:[...new Set(sections.flatMap(s=>s.reactions))]};
 }

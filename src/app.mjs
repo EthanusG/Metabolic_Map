@@ -1,9 +1,10 @@
 import { createMoleculeTracker } from './molecule-tracker.mjs';
 import { moleculeItinerary } from './molecule-itinerary.mjs';
-import { pathwayMapSections } from './map-route-layout.mjs';
+import { pathwayMapSections, projectRoute, stepRoad } from './map-route-layout.mjs';
 import { compartments, pool, reactions, routes, reactionSteps, mappedTerms, equation, useProfile, coreReactions } from './chemistry.mjs';
 import { profile as createProfile } from './network.mjs';
-import { buildMap, carrierGroups, entityBounds } from './map.mjs';
+import { buildMap, carrierGroups, cellPreview, entityBounds, revealFamilies, refreshTransportDashes } from './map.mjs';
+import { routeFrame } from './whole-cell.mjs';
 import { createCamera } from './camera.mjs';
 import { createDirections } from './directions.mjs';
 import { formatATP, signedAmount as signed, summarizeRoute } from './route-summary.mjs';
@@ -11,7 +12,7 @@ import { dismissSuggestions, showSuggestions, handleSuggestionKey } from './sugg
 import { createPortraitSheet } from './portrait-sheet.mjs';
 import { structures } from './structures.mjs';
 import { wikipedia } from './wikipedia.mjs';
-import { poolAboutFor, reactionAboutFor, pathwayAboutFor } from './about.mjs';
+import { poolAboutFor, reactionAboutFor, pathwayAboutFor, regulationAboutFor } from './about.mjs';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -34,14 +35,13 @@ const assetUrl = path => stageOneFile ? stageOneAssets[path] : new URL('./'+path
 const escape = value => String(value).replace(/[&<>"']/g,char=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[char]));
 function icon(name) {
   const svg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
-  if (name==='mitochondrion') {
-    return svg+'><path d="M3.5 14.5C2.7 10.3 6 6.2 10.3 6.2c2.2 0 3.6 1.6 5.9 1.6 3.2 0 5 1.7 4.4 4.5-.7 3.8-4.7 5.7-9.9 5.7-3.8 0-6.6-.8-7.2-3.5Z"/><path d="M7.2 12.7c1.2 2 2.6 2 3.8-.1 1.1-2.1 2.5-2.1 3.8-.2.6.9 1.4 1.2 2.2.7"/></svg>';
-  }
   const mask=assetUrl('icons/'+name+'.png');
   return svg+' class="symbol-mask" data-symbol="'+name+'" style="'+escape('--symbol-mask:url("'+mask+'")')+'"></svg>';
 }
 for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML=icon(el.dataset.icon);
-const normalize = value => value.toLowerCase().normalize('NFKD').replace(/\p{Mark}/gu,'').replace(/[−–—]/g,'-').replace('α','alpha').trim();
+const greek={α:'alpha',β:'beta',γ:'gamma',δ:'delta',ω:'omega'};
+const normalize = value => value.toLowerCase().normalize('NFKD').replace(/\p{Mark}/gu,'')
+  .replace(/[−–—‐‑]/g,'-').replace(/[αβγδω]/g,c=>greek[c]).replace(/\s+/g,' ').trim();
 
 const atlas = $('atlas'), map = $('map'), world=$('world'), sidebar=$('sidebar');
 const panel=$('panel-content'), pane=$('detail-pane'), input=$('search'), popover=$('popover');
@@ -59,7 +59,7 @@ function indexProfile() {
   ({nodes,extent,regions}=profile.geography);
   records = buildMap(map,world,profile.geography);
   byId = new Map(records.map(record=>[record.id,record]));
-  searchIndex = records.map(r=>[r,normalize([r.name,r.aliases,r.location].filter(Boolean).join(' '))]);
+  searchIndex = records.map(r=>[r,normalize([r.name,r.aliases,r.location,r.reaction,r.route].filter(Boolean).join(' '))]);
   map.setAttribute('aria-label','Metabolic map · '+profile.name);
   $('context').title=profile.name;
 }
@@ -68,17 +68,30 @@ const cleanState=()=>({compact:false,mode:null,query:'',hits:[],selected:null,ro
 const state = cleanState();
 const hasPane = () => Boolean(state.selected || state.route || state.mode);
 const sheetHandle = $('sheet-handle');
-const portraitSheet = createPortraitSheet(atlas,sheetHandle,hasPane);
+const portraitSheet = createPortraitSheet(atlas,sheetHandle,hasPane,()=>camera.layoutChanged());
 const inSearch = () => state.mode==='search' || state.mode==='recent-searches';
 const occupiedWidth = () => parseFloat(getComputedStyle(atlas).getPropertyValue('--sidebar-width'))+
   (hasPane()?pane.offsetWidth:0);
-const camera = createCamera(map,world,({width,height})=>{
+const tightPane=room=>Math.max(0,Math.min(1,(580-room)/220));
+function visibleArea({width,height}) {
   if (narrow.matches) {
-    const sheet = hasPane()?pane:sidebar;
-    return {left:10,right:width-15,top:48,bottom:height-sheet.offsetHeight-9};
+    // While typing in a fully expanded sheet, keep the framing that
+    // will be useful again when the sheet returns to its middle stop.
+    const sheetHeight=parseFloat(atlas.style.getPropertyValue('--sheet-height')) || (hasPane()?86:118);
+    const bottom=height-Math.min(sheetHeight,height*.42)-9;
+    // Short landscape views and compact sheets share a column with the
+    // zoom controls. In taller views the cell can fill the screen width.
+    const tight=Math.max(0,Math.min(1,(width*.7+287-bottom)/60));
+    return {left:10,right:width-15-51*tight,top:48-38*tight,bottom};
   }
-  return {left:occupiedWidth()+16,right:width-64,top:43,bottom:height-24};
-},reducedMotion);
+  // Slide into the space between the upper and lower controls as a
+  // desktop inspector narrows the map, without a second zoom breakpoint.
+  const occupied=occupiedWidth(), tight=tightPane(width-occupied);
+  return {left:occupied+16-10*tight,right:width-64+55*tight,top:43+78*tight,bottom:height-24-70*tight};
+}
+const fitPadding=()=>narrow.matches?8:25-17*tightPane(atlas.clientWidth-occupiedWidth());
+const camera = createCamera(map,world,visibleArea,reducedMotion,()=>profile.geography.composition
+  ? {geometry:profile.geography,padding:fitPadding()} : null);
 
 if (stageOne) {
   document.title = 'Metabolic Map · Stage 1';
@@ -133,6 +146,7 @@ function appearance() {
 let userTheme;
 try { userTheme = localStorage.getItem('atlas-theme'); } catch {}
 function theme(value) {
+  camera.finish();
   document.documentElement.dataset.theme = value;
   const dark = value === 'dark';
   const control = $('appearance');
@@ -164,6 +178,7 @@ function syncNavigation() {
   pane.setAttribute('aria-hidden',String(!paneOpen));
   sheetHandle.hidden=!mobile;
   if (mobile) portraitSheet.sync();
+  camera.layoutChanged();
   const browsing=paneOpen && !state.selected && !state.route;
   $('open-search').setAttribute('aria-expanded',String(browsing && inSearch()));
   $('directions').setAttribute('aria-expanded',String(browsing && state.mode==='directions'));
@@ -177,7 +192,26 @@ function showPopover(kind) {
   popover.toggleAttribute('data-open',Boolean(kind));
   $('context').setAttribute('aria-expanded',String(kind==='context'));
   $('legend').setAttribute('aria-expanded',String(kind==='key'));
-  if (kind==='context') {
+  if (kind==='context' && !dedicatedProfile) {
+    popover.className='material popover context-popover context-gallery';
+    const choices=document.createElement('div');
+    choices.className='context-tiles';
+    choices.setAttribute('role','group');
+    choices.setAttribute('aria-label','Cell types');
+    for (const item of profiles) {
+      const choice=document.createElement('button');
+      choice.type='button';
+      choice.className='context-tile';
+      choice.dataset.profile=item.id;
+      choice.setAttribute('aria-label',item.name);
+      choice.setAttribute('aria-pressed',String(item===profile));
+      const label=document.createElement('span');
+      label.textContent=item.id==='liver'?'Hepatocyte':item.name;
+      choice.append(cellPreview(item),label);
+      choices.append(choice);
+    }
+    popover.replaceChildren(choices);
+  } else if (kind==='context') {
     popover.className = 'material popover context-popover';
     popover.innerHTML = '<h2>Cell type</h2><div class="cell-choices" role="group" aria-label="Cell types">'+
       profiles.map(item=>'<button type="button" class="cell-choice" data-profile="'+escape(item.id)+'" aria-pressed="'+
@@ -208,7 +242,7 @@ popover.addEventListener('click',event=>{
   const choice=event.target.closest('[data-profile]');
   if (choice) switchProfile(choice.dataset.profile);
 });
-$('fit').addEventListener('click',()=>camera.fit(extent,{padding:25}));
+$('fit').addEventListener('click',()=>camera.fit(extent,{padding:fitPadding()}));
 $('zoom-in').addEventListener('click',()=>camera.zoom(1.35));
 $('zoom-out').addEventListener('click',()=>camera.zoom(1/1.35));
 $('hide-panel').addEventListener('click',()=>{
@@ -218,14 +252,14 @@ $('hide-panel').addEventListener('click',()=>{
 $('close-pane').addEventListener('click',closePane);
 $('back-pane').addEventListener('click',returnWithinPane);
 
-function row(label, {action,id,detail,marker='arrow',category='intermediate',tooltip=true,optionId,pressed}={}) {
+function row(label, {action,id,detail,marker='arrow',initials,category='intermediate',tooltip=true,optionId,pressed}={}) {
   const heading = '<strong>'+escape(label)+'</strong>';
-  const glyph = icon(marker);
+  const glyph = initials ? escape(initials) : icon(marker);
   return '<button type="button" class="row" data-action="'+action+'" data-id="'+escape(id || '')+'"'+
     (pressed===undefined?'':' aria-pressed="'+pressed+'"')+
     (optionId?' id="'+optionId+'" role="option" aria-selected="false" tabindex="-1"':'')+
     (tooltip?' title="'+escape([label,detail].filter(Boolean).join(' · '))+'"':'')+
-    '><span class="item-icon row-icon" data-category="'+category+'">'+glyph+'</span><span class="row-text">'+heading+
+    '><span class="item-icon row-icon" data-category="'+category+'" aria-hidden="true">'+glyph+'</span><span class="row-text">'+heading+
     (detail?'<small>'+escape(detail)+'</small>':'')+'</span><span class="trailing">'+icon('next')+'</span></button>';
 }
 function section(title) {
@@ -243,10 +277,11 @@ function routeList(ids) {
   })).join('')+'</div>';
 }
 const regionNames={m:'Mitochondrion',p:'Chloroplast',l:'Thylakoid',er:'Endoplasmic reticulum',d:'Lipid droplet',g:'Peroxisome'};
+const regionInitials={c:'CY',m:'MT',er:'ER',d:'LD',ly:'LY',g:'PX',bl:'BC',p:'CP',l:'TH',gut:'IL',b:'BF'};
 function drawRegions() {
   if (!Object.hasOwn(regions,'c')) regions={c:extent,...regions};
   $('region-links').innerHTML=Object.keys(regions).map(id=>row(regionNames[id] || compartments[id],{
-    action:'region',id,marker:id==='m'?'mitochondrion':'cell',category:'compartment',
+    action:'region',id,initials:regionInitials[id],category:'compartment',
   })).join('');
 }
 drawRegions();
@@ -305,14 +340,23 @@ function entityRow(record, detail, tooltip = true, optionId) {
     marker:record.type==='pathway'?(isCycle(record.route)?'loop':'trunk'):record.pool || record.type==='cofactor'?'chemical':'enzyme',
   });
 }
+function reactionLocation(record) {
+  const detail=!record?.pool && reactions[record?.reaction]?.stepDetail;
+  return [record?.location,detail].filter(Boolean).join(' · ');
+}
 function recordLocation(record) {
+  const location=reactionLocation(record);
+  if (record.stations?.length) return location+' · Shared drawing';
+  if (record.type==='pool' || profile.geography.coverage?.[record.reaction]?.mode==='detail') {
+    return location+' · Details only';
+  }
   if (record.type==='local') return record.location+' · '+reactions[record.reaction].short;
   if (record.type==='cofactor') return 'Enzyme-bound · '+reactions[record.reaction].short;
   if (record.pool && record.reaction && Number.isFinite(record.n)) {
     const role=(record.n<0?'Substrate of ':'Product of ')+reactions[record.reaction].name;
     return record.location?record.location+' · '+role:role;
   }
-  return record.location || 'Pathway';
+  return location || 'Pathway';
 }
 function drawRecentPreview() {
   const preview=recents.slice(0,3).map(item=>byId.get(item.id));
@@ -384,7 +428,8 @@ function trackStep(frame) {
   const locations=['Split','Merge'].includes(frame.kind)
     ? [...frame.stations,...frame.inputsOnMap] : frame.stations;
   const stations=locations.map(id=>byId.get('node:'+id)).filter(Boolean);
-  const targets=stations.length?stations:[byId.get('reaction:'+frame.road)].filter(Boolean);
+  const local=(frame.local || []).map(id=>byId.get(id)).filter(Boolean);
+  const targets=stations.length || local.length?[...stations,...local]:[byId.get('reaction:'+frame.road)].filter(Boolean);
   focus(targets,36,.8);
 }
 
@@ -416,7 +461,7 @@ function drawSearch() {
       'Recently Searched'+icon('next')+'</button></h3>'+
       historyList(recentSearches.slice(0,3),searchHistoryRow);
   }
-  if (!state.hits.length) return '<p>No mapped occurrences match “'+escape(state.query)+'”.</p>';
+  if (!state.hits.length) return '<p>No results for “'+escape(state.query)+'”.</p>';
   return '';
 }
 function showSearchResults() {
@@ -475,7 +520,7 @@ const articles = {
 };
 // The displayed name carries a verified article where one exists; the older
 // table above stays as the keyed fallback for the Stage 1 core entities.
-const wikipediaFor = (kind, id, name) => wikipedia[kind]?.[name] || articles[kind]?.[id];
+const wikipediaFor = (kind, id, name) => wikipedia[kind]?.[name] || profile.articles?.[kind]?.[id] || articles[kind]?.[id];
 function reference(label,url) {
   return '<a class="meta-link" href="'+escape(url)+'" target="_blank" rel="noopener">'+escape(label)+' ↗</a>';
 }
@@ -525,6 +570,8 @@ function detailReferences(reaction) {
     sources.set(key,{url,title,label});
   }
   const links=[...sources.values()].map(({url,title,label})=>'<li>'+reference(title || label,url)+'</li>');
+  // Reading and lecture citations stay in the scientific register. Show
+  // the curated database and journal links in the inspector.
   return detailSection('References',links.length?'<ul class="detail-references">'+links.join('')+'</ul>':'');
 }
 function drawStructure(id, name) {
@@ -538,7 +585,25 @@ function drawStructure(id, name) {
 }
 function reactionRow(id,detail) {
   const r=reactions[id];
-  return row(r.name,{action:'entity',id:'reaction:'+id,detail,marker:'enzyme',category:r.tone,tooltip:false});
+  const subtitle=[detail,r.stepDetail].filter(Boolean).join(' · ');
+  return row(r.name,{action:'entity',id:'reaction:'+id,detail:subtitle,marker:'enzyme',category:r.tone,tooltip:false});
+}
+function displayNote(id,count=1) {
+  const geo=profile.geography;
+  if (!geo.coverage) return '';
+  if (!stepRoad(geo,reactions,id,count)) {
+    return 'Details only';
+  }
+  return geo.coverage[id].mode==='grouped'?'Shared drawing':'';
+}
+function modelNotes(id,r) {
+  if (!r.routing) return '';
+  const status={'inspect-only':'Qualified example · excluded from calculated routes',
+    'qualified-net':'Qualified net transfer · available in Directions',
+    symbolic:'Polymer state · excluded from net calculations'}[r.routing.eligibility];
+  const note=r.note!==reactionAboutFor(id,r)?r.note:'';
+  const lines=[r.interface,displayNote(id),status,note].filter(Boolean);
+  return lines.length?detailSection('Model and map','<p class="detail-copy">'+lines.map(escape).join('<br>')+'</p>'):'';
 }
 function drawEntity(record) {
   const { type,pool:id,reaction } = record;
@@ -552,7 +617,7 @@ function drawEntity(record) {
       ['Molar mass',p.formula && !p.unit?molecularWeight(p.formula)+' g/mol':''],
     ],wikipediaFor('metabolite',p.chemical,p.name))+
       detailAbout(poolAboutFor(profile,id,p.chemical))+
-      drawStructure(p.chemical,p.name)+
+      (p.nameOnly && !profile.structures?.[id]?'':drawStructure(profile.structures?.[id]?id:p.chemical,p.name))+
       detailSection('Reactions',related.map(([id,r])=>reactionRow(id,compartments[r.location])).join(''),true);
   }
   const cofactor = type==='cofactor';
@@ -564,18 +629,20 @@ function drawEntity(record) {
     escape(entry.effect)+'</span> · '+escape(entry.mechanism)+'</span></span>'+
     '<span class="regulation-chevron">'+icon('next')+'</span></button>'+
     '<div class="disclosure-panel" id="regulation-'+i+'" inert><div class="disclosure-clip">'+
-    '<div class="regulation-detail"><p>'+escape(entry.description)+'</p></div></div></div></li>'
+    '<div class="regulation-detail"><p>'+escape(regulationAboutFor(reaction,entry))+'</p></div></div></div></li>'
   ).join('')+'</ul>' : '';
   return detailIntro([
     ['EC number',r.ec],['Direction',r.direction==='⇌'?'Reversible':'Forward'],
     ['Map role',directionLabels[r.tone]],['Bound state',cofactor?record.name:''],
-  ],cofactor?'Flavin_adenine_dinucleotide':wikipediaFor('enzyme',reaction,r.name))+
-    detailAbout(reactionAboutFor(reaction,r))+
+  ],cofactor?'Flavin_adenine_dinucleotide':wikipediaFor('enzyme',reaction,r.catalogName || r.name) || wikipediaFor('enzyme',reaction,r.name))+
+    detailSection('Alias',r.nameAliases?.length?'<ul class="detail-copy detail-aliases">'+
+      r.nameAliases.map(name=>'<li>'+escape(name)+'</li>').join('')+'</ul>':'')+
+    detailAbout(reactionAboutFor(reaction,r))+modelNotes(reaction,r)+
     (cofactor?drawStructure(record.color,record.name):'')+
-    detailSection('Reaction','<div class="equation">'+escape(equation(mappedTerms(r),r.direction,r.tone==='transport',r.boundStates))+'</div>')+
+    detailSection('Reaction','<div class="equation">'+escape(equation(r.routing?r.terms:mappedTerms(r),r.direction,r.tone==='transport' || new Set(Object.keys(r.terms).map(id=>id.split('.')[1])).size>1,r.routing?[]:r.boundStates))+'</div>')+
     detailSection('Cofactors',r.cofactors?.length?'<p class="detail-copy">'+escape(r.cofactors.join(', '))+'</p>':'')+
     detailSection('Regulation',regulation,true)+
-    (r.variants?.length?detailSection('Reaction steps',r.variants.map(key=>reactionRow(key,compartments[reactions[key].location])).join(''),true):'')+
+    (record.variants?.length?detailSection('Reaction steps',record.variants.map(key=>reactionRow(key,compartments[reactions[key].location])).join(''),true):'')+
     detailReferences(r);
 }
 const pathwaySectionsByRoute=new WeakMap();
@@ -586,7 +653,13 @@ function routeSections(route) {
   }
   return pathwaySectionsByRoute.get(route);
 }
+function routeView(route,index=state.routeSection) {
+  if (!route || !profile.geography.plateScale) return;
+  const sections=routeSections(route);
+  return sections[index] || projectRoute(profile.geography,reactions,reactionSteps(route),route.from,route.to,sections);
+}
 function pathwaySectionName(part) {
+  if (part.detailOnly) return 'Details only';
   const stationName=id=>nodes[id].label?.replaceAll('|',' ') || pool(nodes[id].pool || id).name;
   if (part.entry.length===1 && part.exit.length===1) {
     return stationName(part.entry[0])+' → '+stationName(part.exit[0]);
@@ -597,7 +670,8 @@ function pathwaySectionName(part) {
 function pathwaySectionRows(route) {
   const sections=routeSections(route);
   if (sections.length<2) return '';
-  return sections.map((part,index)=>row(pathwaySectionName(part),{
+  return row('All sections',{action:'route-section',id:'-1',pressed:state.routeSection===-1,
+    marker:'trunk',category:routeTone(state.route),tooltip:false})+sections.map((part,index)=>row(pathwaySectionName(part),{
     action:'route-section',id:String(index),pressed:index===state.routeSection,
     marker:'trunk',category:routeTone(state.route),tooltip:false,
   })).join('');
@@ -605,20 +679,32 @@ function pathwaySectionRows(route) {
 
 function drawRoute() {
   const id=state.route, route=routes[id], steps=reactionSteps(route);
-  const {ledger,stepCount,netEquation,atpEquivalent}=summarizeRoute(steps);
+  const {ledger,stepCount,netEquation,atpEquivalent,directATP,qualified}=summarizeRoute(steps);
+  const view=routeView(route,-1);
+  const notes=[];
+  if (view?.details.length) {
+    const count=view.details.length;
+    if (count) notes.push(count===stepCount?'This pathway is available in the steps and Molecule Tracker. It has no permanent map drawing yet.':
+      count+(count===1?' step has':' steps have')+' no permanent drawing. Follow the complete sequence in Molecule Tracker.');
+  }
+  if (qualified.length) notes.push(netEquation?'Includes qualified net transfers. See individual steps for assumptions.':
+    'Includes qualified steps. No verified end-to-end total is assigned.');
+  if (route.note && route.note!==pathwayAboutFor(id,route) && ['glucoseAlanine','citratePyruvateReturn','aerobicGlucose'].includes(id)) notes.push(route.note);
   return detailIntro([
     ['Steps',String(stepCount)],['Route type',route.collection?'Branches':isCycle(id)?'Cycle':'Linear'],
     ['Map role',directionLabels[routeTone(id)]],
   ],wikipediaFor('pathway',id,route.name))+
     detailAbout(pathwayAboutFor(id,route))+
+    (notes.length?detailSection('Model and map','<p class="detail-copy">'+notes.map(escape).join('<br>')+'</p>'):'')+
     '<button type="button" class="action tracker-entry" data-action="track-pathway">Track molecules</button>'+
     detailSection('Map sections',pathwaySectionRows(route),true)+
     (route.summary!==false && netEquation?detailSection('Net reaction','<div class="equation">'+escape(netEquation)+'</div>'):'')+
-    (route.summary!==false && atpEquivalent?detailSection('Energy and redox','<dl>'+
+    (route.summary!==false && netEquation && (ledger.length || atpEquivalent)?detailSection('Energy and redox','<dl>'+
       ledger.map(({name,n,location})=>ledgerField(name,n,location)).join('')+
-      field('ATP equivalents',formatATP(atpEquivalent))+'</dl>'):'')+
+      (directATP==null?'':field('Direct ATP equivalents',signed(directATP)))+
+      (atpEquivalent?field('ATP equivalents (potential)',formatATP(atpEquivalent)):'')+'</dl>'):'')+
     detailSection('Reaction steps',Object.entries(steps).map(([id,n])=>
-      reactionRow(id,Math.abs(n)+'× · '+(n<0?'Reverse · ':'')+compartments[reactions[id].location]),
+      reactionRow(id,[Math.abs(n)+'×',n<0?'Reverse':'',compartments[reactions[id].location],displayNote(id,n)].filter(Boolean).join(' · ')),
     ).join(''),true);
 }
 function hasBack() {
@@ -631,7 +717,7 @@ function drawPaneHeader(selected) {
   }[state.mode];
   const tracking=tracker.session();
   const title=tracking?'Route Details':selected?.type==='cofactor'?reactions[selected.reaction].name:selected?.name || route?.name || modeName || '';
-  const eyebrow=tracking?'':selected?.location || route?.region;
+  const eyebrow=tracking?'':reactionLocation(selected) || route?.region;
   $('pane-title').textContent=title;
   $('pane-eyebrow').textContent=eyebrow || '';
   $('pane-eyebrow').hidden=!eyebrow;
@@ -663,9 +749,12 @@ function drawPanel(animate = true) {
   );
 }
 function updateMap() {
+  camera.finish();
   const selected=byId.get(state.selected);
   const visibleHits=selected?[]:state.hits;
   const hitIds = new Set(visibleHits.map(r=>r.id));
+  for (const hit of visibleHits) for (const station of hit.stations || []) hitIds.add('node:'+station);
+  const selectedStations=new Set(selected?.stations?.map(id=>'node:'+id));
   const hitReactions = new Set(visibleHits.filter(r=>['enzyme','reaction'].includes(r.type)).map(r=>r.reaction));
   const frame=tracker.current();
   const position=new Set(frame?.stations.map(id=>'node:'+id));
@@ -675,9 +764,9 @@ function updateMap() {
   // Chain-specific steps share one drawn cycle. Keep the full IDs in
   // equations, recents and directions, resolving only the visual highlight.
   const displayed=id=>profile.geography.representatives?.[id] || id;
-  const sections=routeSections(routes[state.route]);
-  const trace=computed?.display || (frame && sections.find(section=>section.roads[frame.road]))
-    || sections[state.routeSection];
+  const trace=computed?.display || routeView(routes[state.route],frame?-1:state.routeSection);
+  const annotations=new Set(trace?.details);
+  const localEnds=new Set(frame?.local || trace?.local);
   const stepIds=new Set(trace?Object.keys(trace.roads):Object.keys(steps).map(displayed));
   const directionsByRoad=new Map(Object.entries(steps).map(([id,n])=>[displayed(id),n]));
   for (const id of [...hitReactions]) hitReactions.add(displayed(id));
@@ -686,8 +775,19 @@ function updateMap() {
     : records.filter(r=>r.type==='reaction' && stepIds.has(r.reaction)).flatMap(r=>r.core));
   // Keep the pathway available via Back while an unrelated item is open.
   const showRoute=!selected || (selected.reaction
-    ? stepIds.has(displayed(selected.reaction))
-    : routePools.has(selected.pool));
+    ? stepIds.has(displayed(selected.reaction)) || annotations.has(selected.reaction)
+    : routePools.has(selected.pool) || localEnds.has(selected.id));
+  if (profile.geography.composition) {
+    // A query or itinerary can request a route before its usual zoom level.
+    // Reveal its endpoints and continuations together with the colored shaft.
+    const stations=[...position,...hitIds,...selectedStations,state.selected].filter(id=>id?.startsWith('node:')).map(id=>id.slice(5));
+    revealFamilies({
+      guides:showRoute ? trace?.guides : undefined,
+      stations:showRoute && routeStations ? [...stations,...routeStations] : stations,
+      reactions:[...hitReactions,...visibleHits.filter(r=>r.type==='local').map(r=>r.reaction),
+        selected?.reaction,frame?.road,...(showRoute?stepIds:[])],
+    });
+  }
   const routeGuides=new Set(showRoute ? trace?.guides : undefined);
   for (const guide of world.querySelectorAll('[data-route-guide]')) {
     guide.classList.toggle('on-route',routeGuides.has(Number(guide.dataset.routeGuide)));
@@ -695,14 +795,15 @@ function updateMap() {
   for (const r of records) {
     if (!r.el) continue;
     r.el.classList.toggle('search-match',hitIds.has(r.id));
-    r.el.classList.toggle('selected',state.selected===r.id);
+    r.el.classList.toggle('selected',state.selected===r.id || selectedStations.has(r.id));
+    r.selectBranch?.(state.selected===r.id);
     r.el.classList.toggle('tracker-position',position.has(r.id));
     const selectedPathway=!selected && r.type==='pathway' && r.route===state.route;
     r.el.classList.toggle('on-route',selectedPathway || showRoute &&
       (r.type==='node' && (routeStations ? routeStations.has(r.id.slice('node:'.length)) : routePools.has(r.pool)) ||
         r.type==='reaction' && stepIds.has(r.reaction)));
-    r.el.classList.toggle('route-endpoint',Boolean(computed && showRoute && r.type==='local' &&
-      stepIds.has(r.reaction) && (r.pool===computed.from || r.pool===computed.to)));
+    if (r.type==='local') r.el.classList.toggle('route-endpoint',Boolean(showRoute && (localEnds.has(r.id) ||
+      !trace && computed && stepIds.has(r.reaction) && (r.pool===computed.from || r.pool===computed.to))));
     if (r.halo) {
       const active=Boolean(frame?.road===r.reaction);
       r.halo.classList.toggle('tracker-step',active);
@@ -717,14 +818,25 @@ function updateMap() {
         lane.classList.toggle('route-traced',Boolean(parts?.includes(lane.dataset.routePart)));
       }
       r.halo.classList.toggle('search-match',hitReactions.has(r.reaction));
-      r.halo.classList.toggle('selected',displayed(selected?.reaction)===r.reaction);
+      r.halo.classList.toggle('selected',!annotations.has(selected?.reaction) && displayed(selected?.reaction)===r.reaction);
     }
   }
+  if (profile.geography.composition) refreshTransportDashes();
 }
-function focus(records, padding = 40, max = 1.25) {
+function focus(records, padding = 40, max = 1.25, trace) {
+  records=records.flatMap(r=>r?.stations?.length ? r.stations.map(id=>byId.get('node:'+id)) : [r]).filter(r=>r?.point);
   if (!records.length) return;
   const [x1,y1,x2,y2]=entityBounds(records);
-  camera.fit([x1-68,y1-52,x2+68,y2+52],{padding,max});
+  const bounds=[x1-68,y1-52,x2+68,y2+52];
+  if (trace && profile.geography.composition) {
+    const area=visibleArea(camera.viewport());
+    const control=$('fit').getBoundingClientRect();
+    const gutter=control.width ? Math.max(0,area.right-control.left) : 0;
+    const frame=routeFrame(profile.geography,trace,bounds,area,padding,max,gutter);
+    camera.fit(frame.bounds,{padding,max:frame.scale});
+    return;
+  }
+  camera.fit(bounds,{padding,max});
 }
 let searchTimer;
 function switchProfile(id) {
@@ -737,6 +849,7 @@ function switchProfile(id) {
     search:input.value,camera:camera.state(),directions:directions.snapshot(),
   });
   const remembered=profileState.get(id);
+  camera.finish();
   profile=next;
   indexProfile();
   Object.assign(state,cleanState(),remembered?.state,{
@@ -753,7 +866,7 @@ function switchProfile(id) {
   drawPanel(false);
   updateMap();
   if (remembered) camera.restore(remembered.camera);
-  else camera.fit(extent,{duration:0,padding:narrow.matches?8:25});
+  else camera.fit(extent,{duration:0,padding:fitPadding()});
   try { localStorage.setItem('atlas-cell',id); } catch {}
   announce(profile.name);
   (narrow.matches && atlas.dataset.sheetStop==='2'?$('sheet-handle'):$('context')).focus({preventScroll:true});
@@ -776,7 +889,7 @@ function selectRoute(id) {
   if (!routes[id]) return;
   tracker.close();
   state.route=id;
-  state.routeSection=0;
+  state.routeSection=-1;
   state.selected=null;
   if (state.mode!=='recents' && state.mode!=='directions') {
     openPathwayGroups.clear();
@@ -789,15 +902,15 @@ function selectRoute(id) {
   focusPathwaySection();
   updateMap();
   drawPanel();
-  announce(routes[id].name+' highlighted');
+  announce(routes[id].name+' selected');
 }
 function focusPathwaySection() {
   const route=routes[state.route];
-  const display=routeSections(route)[state.routeSection];
+  const display=routeView(route);
   focusRoute(reactionSteps(route),display && {display});
 }
 function selectPathwaySection(index) {
-  const part=routeSections(routes[state.route])[index];
+  const part=routeView(routes[state.route],index);
   if (!part) return;
   state.routeSection=index;
   for (const button of panel.querySelectorAll('[data-action="route-section"]')) {
@@ -805,13 +918,14 @@ function selectPathwaySection(index) {
   }
   updateMap();
   focusPathwaySection();
-  announce(pathwaySectionName(part)+' highlighted');
+  announce(index<0?'All sections highlighted':pathwaySectionName(part)+' highlighted');
 }
 function focusRoute(steps, computed) {
   if (computed?.display) {
     const stations=computed.display.stations.map(id=>byId.get('node:'+id)).filter(Boolean);
     const ends=(computed.display.points || []).map(point=>({point}));
-    focus([...stations,...ends],26,1.05);
+    const local=(computed.display.local || []).map(id=>byId.get(id));
+    focus([...stations,...ends,...local],26,1.05,computed.display);
     return;
   }
   const routeEntities = records.filter(r=>r.type==='reaction' && steps[r.reaction]);
@@ -819,6 +933,7 @@ function focusRoute(steps, computed) {
   if (profile.geography.plateScale) {
     for (const record of routeEntities) {
       const road=profile.geography.streets[profile.geography.representatives[record.reaction] || record.reaction];
+      if (!road) continue;
       for (const part of [road,...road.extra]) for (const name of [part.from,part.to]) {
         if (name) points.push(byId.get('node:'+name));
       }
@@ -853,7 +968,7 @@ function setSearch(value, frame = true) {
   updateMap();
   drawPanel(false);
   if (frame && state.hits.length) searchTimer=window.setTimeout(()=>{ focus(state.hits); },150);
-  if (state.query) announce(state.hits.length+' matching map occurrences');
+  if (state.query) announce(state.hits.length+' matching results');
 }
 function closePane() {
   tracker.close();
@@ -978,7 +1093,7 @@ function selectFromMap(entity, frame) {
   select(entity.dataset.entity,frame);
 }
 map.addEventListener('click', e=>{
-  const entity=e.target.closest('[data-entity]');
+  const entity=camera.clickTarget(e).closest('[data-entity]');
   if (entity) selectFromMap(entity,false);
   else if (state.route) {
     state.selected=null;
@@ -1002,8 +1117,11 @@ map.addEventListener('wheel',()=>window.clearTimeout(searchTimer),{passive:true}
 document.addEventListener('keydown',e=>{
   const editing=e.target.closest('input,select,textarea');
   if (e.key==='Escape') {
-    if (state.popover) showPopover(null);
-    else if (hasPane()) closePane();
+    if (state.popover) {
+      const trigger=state.popover==='context'?$('context'):$('legend');
+      showPopover(null);
+      trigger.focus({preventScroll:true});
+    } else if (hasPane()) closePane();
     return;
   }
   if (editing || e.metaKey || e.altKey || e.ctrlKey) return;
@@ -1011,7 +1129,7 @@ document.addEventListener('keydown',e=>{
     ArrowUp:()=>camera.pan(0,82), ArrowDown:()=>camera.pan(0,-82),
     ArrowLeft:()=>camera.pan(82,0), ArrowRight:()=>camera.pan(-82,0),
     '+':()=>camera.zoom(1.35),'=':()=>camera.zoom(1.35),'-':()=>camera.zoom(1/1.35),
-    '0':()=>camera.fit(extent,{padding:25}), '/':()=>openMode('search',false),
+    '0':()=>camera.fit(extent,{padding:fitPadding()}), '/':()=>openMode('search',false),
   };
   if (Object.hasOwn(keys,e.key) && (!e.key.startsWith('Arrow') || !e.target.closest('#navigation'))) { e.preventDefault(); keys[e.key](); }
 });
@@ -1022,11 +1140,11 @@ const resize = new ResizeObserver(()=>{
   lastSize=next;
   if (narrow.matches) portraitSheet.sync();
   if (tracker.current()) trackStep(tracker.current());
-  else camera.fit(extent,{duration:0,padding:narrow.matches?8:25});
+  else camera.fit(extent,{duration:0,padding:fitPadding()});
 });
 narrow.addEventListener('change',syncNavigation);
 drawRecentPreview();
 syncNavigation();
 drawPanel(false);
-camera.fit(extent,{duration:0,padding:narrow.matches?8:25});
+camera.fit(extent,{duration:0,padding:fitPadding()});
 resize.observe(map);

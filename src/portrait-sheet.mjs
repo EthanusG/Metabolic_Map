@@ -1,4 +1,4 @@
-export function createPortraitSheet(atlas, handle, paneOpen) {
+export function createPortraitSheet(atlas, handle, paneOpen, onChange) {
   const names = ['Compact','Medium','Expanded'];
   let stop = 0;
   let drag;
@@ -19,6 +19,7 @@ export function createPortraitSheet(atlas, handle, paneOpen) {
   function setStop(next) {
     stop = Math.max(0,Math.min(names.length-1,next));
     sync();
+    onChange?.();
   }
   function clearDrag() {
     drag = null;

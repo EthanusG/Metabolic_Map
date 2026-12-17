@@ -1,3 +1,4 @@
+import { trackerDepictions } from './tracker-relays.mjs';
 const source = new URL('./tracker-structures.json', import.meta.url);
 const fragments = new URL('./tracker-fragments.json', import.meta.url);
 const runtime = new URL('./vendor/rdkit/RDKit_minimal.js', import.meta.url);
@@ -40,9 +41,10 @@ function loadFragmentData() {
 }
 
 export async function renderMolecule(chemical,width) {
-  const entry=chemical.startsWith('fragment:')?(await loadFragmentData())[chemical]:
+  const sourceEntry=chemical.startsWith('fragment:')?(await loadFragmentData())[chemical]:
     (await loadMoleculeData()).molecules[chemical];
-  if (!entry) return null;
+  if (!sourceEntry) return null;
+  const entry=trackerDepictions[chemical]?{...sourceEntry,...trackerDepictions[chemical]}:sourceEntry;
   const key=chemical+':'+width;
   if (!drawings.has(key)) {
     const rdkit=await loadEngine();
@@ -52,7 +54,10 @@ export async function renderMolecule(chemical,width) {
       try {
         // RDKit emits an ellipse centered on each atom in drawing coordinates.
         // The tracker hides the ellipses and uses their centers for motion.
-        const atoms=JSON.parse(mol.get_json()).molecules[0].atoms.map((_,i)=>i);
+        const model=JSON.parse(mol.get_json()).molecules[0];
+        const atoms=model.atoms.map((_,i)=>i);
+        const rings=(model.extensions?.find(x=>x.name==='rdkitRepresentation')?.atomRings || [])
+          .map(ring=>ring.map(i=>entry.shortAtoms?entry.shortAtoms[i]:i));
         const svg=mol.get_svg_with_highlights(JSON.stringify({
           width:entry.expanded?300:width,height:entry.expanded?185:148,clearBackground:false,fixedBondLength:32,
           minFontSize:11,maxFontSize:16,padding:.07,bondLineWidth:1.7,
@@ -64,7 +69,7 @@ export async function renderMolecule(chemical,width) {
         // The ellipses are only motion anchors. Hide them inside the markup
         // itself so no copy of the drawing can show the atom highlights.
         const hidden=svg.replace(/<ellipse\b[^>]*>/g,tag=>tag.replace(/\sstyle=("[^"]*"|'[^']*')/,' style="display:none"'));
-        drawings.set(key,{svg:fullStructureIndices(hidden,entry),abbreviation:entry.abbreviation,expanded:entry.expanded});
+        drawings.set(key,{svg:fullStructureIndices(hidden,entry),rings,abbreviation:entry.abbreviation,expanded:entry.expanded});
       } finally {
         mol.delete();
       }

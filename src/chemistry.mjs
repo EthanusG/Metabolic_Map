@@ -62,7 +62,7 @@ export const additionalChemicals = {};
 
 export function pool(id) {
   const [chemical, compartment] = id.split('.');
-  return { ...(chemicals[chemical] || additionalChemicals[chemical]), id, chemical, compartment, location: compartments[compartment] };
+  return { ...(chemicals[chemical] || additionalChemicals[chemical]), ...cellContext.pools?.[id], id, chemical, compartment, location: compartments[compartment] };
 }
 
 const regulationEvidence = {

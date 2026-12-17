@@ -1,14 +1,22 @@
+import { motionLayer } from './map-motion.mjs';
+import { coordinates, sideArrow, sidePassage, transportPattern } from './whole-cell-curves.mjs';
+import { mapRouteLayout } from './map-route-layout.mjs';
 import { crossingCuts } from './road-crossings.mjs';
 import { chemicals, pool, reactions, routes, compartments, mappedTerms } from './chemistry.mjs';
-import { minorMetaboliteFontSize, minorMetaboliteScreenSize } from './hepatocyte-labels.mjs';
+import { minorMetaboliteFontSize, minorMetaboliteScreenSize, overviewClearance, laneOffset, placeParticipants, participantBands } from './hepatocyte-labels.mjs';
 let nodes, streets, landmarks, contours, annotations, geography;
 let labelLevels = [];
-let detailZoom;
+let stationCaptions = [], fullCaptions;
+let detailZoom, overviewZoom=0;
 let overviewLanes = [];
-let laneLevel;
+let laneLevel, laneTier, activeCuts;
 let crossingsByLevel;
+let guideLanes;
 let viewportItems = [];
-let plateLayers;
+let plateLayers, motion;
+let transportLanes=[], dashScale, dashExtra;
+let participants=[];
+let sideArrows=[], pairedArrows=[], sideLevel, sideScale, selectedScale;
 
 const namespace = 'http://www.w3.org/2000/svg';
 const carrierFamilies = [
@@ -21,7 +29,15 @@ const carrier = new Set(carrierFamilies.flatMap(([,ids])=>ids));
 const mod = (v, min, max) => Math.max(min, Math.min(max, v));
 const annotationMaxScale = 14/12;
 const referenceMarkZoom = .375;
-const laneZoomLevels = [.10,.13,.18,.24,.30,.34,referenceMarkZoom];
+// Extend the triangle beyond the round cap even on the coarsest
+// strokes. Reserve its length when trimming the two approaches.
+const stationTip=zoom=>Math.max(7.6,1.55/zoom);
+// Give a fan of paired arrows room around the station as the dots grow.
+const hubInset=zoom=>18*Math.sqrt(Math.min(zoom/.30,1));
+const hubRadius=zoom=>9.2+.61*hubInset(zoom)*mod((zoom-.037)/.14,0,1);
+const hubSpace=(id,zoom)=>nodes[id]?.hub ? hubInset(zoom)*referenceMarkZoom/zoom : 0;
+const readingLevels=[.13,.18,.24,.30,.34,referenceMarkZoom];
+let laneZoomLevels;
 const secondaryPathwayFadeWidth = .055;
 export const plateMinZoom = .0975;
 const plateLocationFadeEnd = .125;
@@ -73,6 +89,29 @@ function paintDefs(map) {
   svg('circle',{cx:1,cy:1,r:1.1,class:'cell-dot'},pattern);
 }
 
+// The thumbnail uses the whole-cell layer, including its branch arms.
+// Group paths by rank and ink so it stays independent of map interactions.
+export function cellPreview({geography:geo,reactions:register}) {
+  const [x,y,right,bottom]=geo.extent;
+  const thumbnail=svg('svg',{class:'cell-preview has-plate',viewBox:[x,y,right-x,bottom-y].join(' '),
+    'aria-hidden':'true',focusable:'false'});
+  for (const {d,compartment} of geo.contours) {
+    svg('path',{d,'data-compartment':compartment},thumbnail);
+  }
+  const tiers=[new Map(),new Map()];
+  for (const [id,street] of Object.entries(geo.streets)) {
+    if (street.representedBy || street.district || street.detail) continue;
+    const ink=tiers[street.level===2?1:0],tone=register[id].tone;
+    if (!ink.has(tone)) ink.set(tone,[]);
+    ink.get(tone).push(street.d,...street.extra.map(part=>part.d));
+  }
+  for (const ink of tiers) {
+    const lines=svg('g',{fill:'none','stroke-linecap':'round','stroke-linejoin':'round'},thumbnail);
+    for (const [tone,paths] of ink) svg('path',{d:paths.join(' '),stroke:'var(--'+tone+')'},lines);
+  }
+  return thumbnail;
+}
+
 function drawGeography(parent) {
   const base = svg('g', {class:'geography'}, parent);
   const plate = Boolean(geography.plateScale);
@@ -86,8 +125,23 @@ function drawGeography(parent) {
   const guideLayer=plate?svg('g',{},base):base;
   for (const [index,guide] of (geography.guides || []).entries()) {
     // Cycle continuation, not a chemical step or an exchange.
-    svg('path',{d:guide.d,class:'branch-shaft','stroke-dasharray':'10 6','marker-end':'url(#arrow-secondary)'},guideLayer);
-    svg('path',{d:guide.d,class:'route-guide route-glow','data-route-guide':index},guideLayer);
+    const branch=svg('path',{d:guide.d,class:guide.detail?'branch-shaft corridor-detail':'branch-shaft','stroke-dasharray':'10 6','marker-end':'url(#arrow-secondary)'},guideLayer);
+    geography.disclosure?.road(branch,guide);
+    const halo=svg('path',{d:guide.d,class:'route-guide route-glow','data-route-guide':index},guideLayer);
+    if (geography.composition) {
+      const source=geography.measure(guide.d);
+      const {coords}=source;
+      const {ux,uy}=source.frameAtLength(source.getTotalLength());
+      const points=[];
+      for (let i=0;i<coords.length;i+=2) points.push([coords[i],coords[i+1]]);
+      // Continuation lines get the lower crossing. Keep them attached to
+      // their true endpoints, independently of the direction of the cycle.
+      const item={index:overviewLanes.length,id:'guide-'+index,guide,paths:[branch,halo],
+        curves:laneZoomLevels.map(()=>({d:guide.d,points,angle:Math.atan2(uy,ux)})),order:index-geography.guides.length,
+        gaps:[],startPool:guide.from,endPool:guide.to};
+      overviewLanes.push(item);
+      guideLanes.push(item);
+    }
   }
   const pathwayLayer=plate?svg('g',{class:'geography'},parent):base;
   const locationLayer = plate ? svg('g',{class:'geography'}) : null;
@@ -96,6 +150,7 @@ function drawGeography(parent) {
     const aliases=[text.replaceAll('|',' '),landmark.aliases,routes[route]?.aliases].filter(Boolean).join(' ');
     const layer = route || !locationLayer ? pathwayLayer : locationLayer;
     const group = svg('g',{class:'landmark '+(route?'pathway-title':kind)},layer);
+    if (landmark.structure) group.dataset.structure=landmark.structure;
     if (leader) svg('path',{d:leader,class:'location-leader'},group);
     if (line || curve) {
       const id=route?'pathway-label-'+route:'membrane-label-'+text.split(' ')[0].toLowerCase();
@@ -113,11 +168,18 @@ function drawGeography(parent) {
       // Lay out plate headings in screen units. Explicit baselines keep
       // WebKit from resolving a relative tspan offset at the wrong zoom.
       const fixedSize = plate && !kind.includes('ims-region');
-      const heading = fixedSize ? svg('g',{transform:'translate('+x+' '+y+')'},group) : group;
+      const mounted = plate && landmark.station && landmark.offset;
+      const heading = fixedSize && !mounted ? svg('g',{transform:'translate('+x+' '+y+')'},group) : group;
+      const [dx=0] = landmark.offset || [];
+      const leading=route ? 11.5 : landmark.structure==='droplet' ? 12 : landmark.structure ? 13 : 13.8;
       const textNode = fixedSize
-        ? label(heading,text,0,0,'landmark-label plate-heading','middle',route ? 11.5 : 13.8)
+        ? label(heading,text,dx,0,'landmark-label plate-heading',landmark.align || 'middle',leading)
         : label(heading,text,x,y,'landmark-label');
-      if (fixedSize) labelLevels.push({group,landmark,textNode});
+      if (fixedSize) {
+        const compact=landmark.compact && label(heading,landmark.compact,dx,0,
+          'landmark-label plate-heading abbreviated',landmark.align || 'middle',10.4);
+        labelLevels.push({group,landmark,textNode,compact});
+      }
       if (route) register(group,'pathway:'+route,'pathway',routes[route].name,[x,y],{route,aliases});
     }
   }
@@ -128,13 +190,13 @@ function drawGeography(parent) {
     if (labeled.has(route)) continue;
     const first=streets[Object.keys(entry.steps)[0]];
     const a=nodes[entry.from] || nodes[first?.from] || nodes[first?.to] || nodes[first?.extra?.[0]?.to] || nodes[entry.to], b=nodes[entry.to] || a;
-    if (!a) continue;
-    searchable.push({id:'pathway:'+route,type:'pathway',name:entry.name,aliases:entry.aliases,route,point:[(a.x+b.x)/2,(a.y+b.y)/2]});
+    searchable.push({id:'pathway:'+route,type:'pathway',name:entry.name,aliases:entry.aliases,route,point:a?[(a.x+b.x)/2,(a.y+b.y)/2]:null});
   }
   return {guideLayer,pathwayLayer,locationLayer};
 }
 
 function frame(path, length, distance) {
+  if (path.frameAtLength) return path.frameAtLength(distance);
   const at = path.getPointAtLength(mod(distance,0,length));
   const a = path.getPointAtLength(mod(distance - 1,0,length));
   const b = path.getPointAtLength(mod(distance + 1,0,length));
@@ -164,6 +226,7 @@ function straightDirection(start,first,second,end) {
 // Offset authored curves to make independent directional lanes. Hermite interpolation
 // reconstructs a smooth vector from the positions and tangents of the source curve.
 function lane(path, length, start, end, offset, reverse = false, sampleSpacing = 13, points, compact = false) {
+  if (path.stroke) return path.stroke(start,end,offset,reverse,points);
   const startAt = reverse ? length - end : start;
   const endAt = reverse ? start : length - end;
   const segments = Math.max(1,Math.ceil(Math.abs(endAt-startAt)/sampleSpacing));
@@ -195,9 +258,95 @@ function lane(path, length, start, end, offset, reverse = false, sampleSpacing =
   return result;
 }
 
+// Build both arrows from one set of centerline distances. Insert every
+// local attachment as a real Bézier boundary, after trimming around nodes.
+// A selected annotation can be shown even at an overview scale.
+function plateTracks(source,part,gap,fractions) {
+  const length=source.getTotalLength();
+  return laneZoomLevels.map(zoom=>{
+    const scale=referenceMarkZoom/zoom;
+    const tip=stationTip(zoom);
+    // A through span must leave room for two station dots. Reserve
+    // more of the shaft when both ends are hubs.
+    const through=part.from && part.to;
+    const bothHubs=through && nodes[part.from].hub && nodes[part.to].hub;
+    const max=(length-tip)*(!through ? .61 : bothHubs ? .29 : .39);
+    const offset=Math.sign(gap)*Math.min(Math.abs(gap)*scale*mod(.67+1.1*zoom,.74,1),31);
+    const start=part.from ? 13*scale+hubSpace(part.from,zoom) : 0;
+    const end=part.to ? 14*scale+hubSpace(part.to,zoom) : 0;
+    const first=Math.min(max,start)+(start && gap ? tip : 0);
+    const last=Math.min(max,end)+(end ? tip : 0);
+    const sites=new Map(),knots=[];
+    for (const fraction of fractions) {
+      const s=mod(fraction*length,first+6,length-last-6);
+      sites.set(fraction,source.frameAtLength(s));
+      knots.push(s);
+    }
+    knots.sort((a,b)=>a-b);
+    function draw(a,b,shift,reverse) {
+      const points=[];
+      const d=source.stroke(a,b,shift,reverse,points,knots);
+      // The offset curve shares the source tangent at each trim. Use the
+      // directed derivative at the marker, including on the opposite lane.
+      const {ux,uy}=source.frameAtLength(reverse?a:length-b);
+      const angle=reverse ? Math.atan2(-uy,-ux) : Math.atan2(uy,ux);
+      return {d,points,angle};
+    }
+    return {offset,sites,forward:draw(Math.min(max,start),last,-offset,false),
+      reverse:gap ? draw(first,Math.min(max,end),offset,true) : null};
+  });
+}
+
+// Every secondary attachment is already a vertex in the sampled path.
+// Cache its distance on each directed shaft, including the reverse trim.
+function indexTransport(lane,{tracks,anchors}) {
+  const levels=tracks.map(({sites,offset,forward,reverse})=>{
+    const {points}=lane.reverse ? reverse : forward;
+    let total=0;
+    const lengths=points.map((p,i)=>{
+      if (i) total+=Math.hypot(p[0]-points[i-1][0],p[1]-points[i-1][1]);
+      return total;
+    });
+    const stops=anchors.map(({el,at})=>{
+      const [x,y]=sites.get(at).point(0,lane.reverse ? offset : -offset);
+      const index=points.findIndex(p=>Math.hypot(x-p[0],y-p[1])<.001);
+      if (index<0) throw new Error('Missing transport attachment on '+lane.id);
+      return {el,distance:lengths[index]};
+    });
+    return {total,stops};
+  });
+  lane.dashes=(level,k,scale,extra)=>{
+    if (k>=.398) return;
+    const {total,stops}=levels[level];
+    const active=stops.filter(s=>k>participantBands[s.el.dataset.band] ||
+      s.el.matches('.selected,.search-match,.route-endpoint'));
+    return active.length && transportPattern(total,active.map(s=>s.distance),scale,extra);
+  };
+  transportLanes.push(lane);
+}
+
+export function refreshTransportDashes() {
+  if (laneLevel===undefined) return;
+  for (const {paths:[shaft],dashes} of transportLanes) {
+    const pattern=dashes(laneLevel,detailZoom,dashScale,dashExtra);
+    if (pattern) {
+      shaft.style.strokeDasharray=pattern.array;
+      shaft.style.strokeDashoffset=pattern.offset;
+    } else if (shaft.style.strokeDasharray) {
+      shaft.style.removeProperty('stroke-dasharray');
+      shaft.style.removeProperty('stroke-dashoffset');
+    }
+  }
+}
+
 // Cache the wider separation and longer endpoint clearances needed when the
 // symbols hold their size. The authored centerlines stay fixed.
-function cacheOverviewLane(paths, source, length, start, end, offset, reverse, original, crossing) {
+function cacheOverviewLane(paths, source, length, start, end, offset, reverse, original, crossing, tracks) {
+  if (tracks) {
+    const curves=tracks.map(t=>reverse ? t.reverse : t.forward);
+    overviewLanes.push({index:overviewLanes.length,paths,curves,reverse,...crossing});
+    return;
+  }
   const curves=laneZoomLevels.slice(0,-1).map(zoom=>{
     const scale=referenceMarkZoom/zoom;
     const maxTrim=length*.39;
@@ -210,21 +359,40 @@ function cacheOverviewLane(paths, source, length, start, end, offset, reverse, o
   overviewLanes.push({index:overviewLanes.length,paths,curves:[...curves,original],reverse,...crossing});
 }
 
-function crossingClips(level) {
-  if (crossingsByLevel[level]) return crossingsByLevel[level];
+// Each disclosure tier has its own set of overpasses. A selected family can
+// open early. Its temporary gaps must not leak into the cached plain view.
+function crossingClips(level,tier,exceptions=false) {
+  const key=3*level+tier;
+  if (!exceptions && crossingsByLevel[key]) return crossingsByLevel[key];
   const zoom=laneZoomLevels[level];
-  const scale=Math.max(1,.195/zoom);
-  const cuts=crossingCuts(overviewLanes.map(road=>{
-    const {points}=road.curves[level];
+  const scale=Math.max(1,(geography.composition ? .22 : .195)/zoom);
+  const lanes=overviewLanes.map(road=>{
+    const s=road.guide || streets[road.id];
+    const hidden=geography.composition && !(exceptions ? geography.disclosure.visible(s,tier)
+      : tier >= (s.detail ? 2 : s.district ? 1 : 0));
+    const points=hidden ? [] : road.curves[level].points;
     const length=points.slice(1).reduce((sum,[x,y],i)=>
       sum+Math.hypot(x-points[i][0],y-points[i][1]),0);
-    return {...road,points,length,arrowClearance:road.arrow ? 14*referenceMarkZoom/zoom : 0};
-  }),scale);
+    const rank=geography.composition && !road.guide ? (s.detail ? 0 : s.district ? 1 : 2)*3+s.level : 0;
+    return {...road,composition:geography.composition,joined:Boolean(geography.composition && s.junctions?.length),
+      order:road.order+rank*overviewLanes.length*2,points,length,arrowClearance:road.arrow ? 14*referenceMarkZoom/zoom : 0};
+  });
+  // Multiple antiports can share one physical return. Every copy must
+  // pass above or below the same roads, even if the cargo changes.
+  if (geography.composition) {
+    const shared=new Map();
+    for (const lane of lanes) if (lane.sharedLane && lane.length) {
+      shared.set(lane.sharedLane,Math.max(lane.order,shared.get(lane.sharedLane) ?? 0));
+    }
+    for (const lane of lanes) if (lane.sharedLane && lane.length) lane.order=shared.get(lane.sharedLane);
+  }
+  const cuts=crossingCuts(lanes,scale,geography.composition ? (level===0 ? 43 : Math.max(14,2.8/zoom)) : undefined,
+    geography.composition ? 32 : undefined);
   const [left,top,right,bottom]=geography.extent;
   // Keep the clip close to its shaft. The padding covers the Bézier control
   // hull, the scaled stroke and its arrowhead at every lane level.
   const padding=24+40*referenceMarkZoom/zoom;
-  return crossingsByLevel[level]=cuts.map((cut,index)=>{
+  const clips=cuts.map((cut,index)=>{
     if (!cut) return '';
     let x1=Infinity, x2=-Infinity, y1=Infinity, y2=-Infinity;
     for (const [x,y] of overviewLanes[index].curves[level].points) {
@@ -235,17 +403,22 @@ function crossingClips(level) {
     const t=Math.max(top-100,y1-padding), b=Math.min(bottom+100,y2+padding);
     return 'M '+l+' '+t+' H '+r+' V '+b+' H '+l+' Z '+cut;
   });
+  if (!exceptions) crossingsByLevel[key]=clips;
+  return clips;
 }
 
 const zoomLaneLevel=k=>Math.max(0,laneZoomLevels.findLastIndex(zoom=>k>=zoom));
 
 function updateLanes(lanes,level) {
-  const cuts=crossingClips(level);
   for (const road of lanes) {
-    if (road.level===level) continue;
-    road.level=level;
-    for (const path of road.paths) path.setAttribute('d',road.curves[level].d);
-    const cut=cuts[road.index];
+    if (road.level!==level) {
+      road.level=level;
+      const {d}=road.curves[level];
+      for (const path of road.paths) path.setAttribute('d',d);
+    }
+    const cut=activeCuts[road.index];
+    if (cut===road.cut) continue;
+    road.cut=cut;
     if (cut) {
       if (!road.clip) {
         const id='road-crossing-'+road.index;
@@ -261,14 +434,36 @@ function updateLanes(lanes,level) {
   }
 }
 
+function applyLanes(level,tier) {
+  laneLevel=level;
+  laneTier=tier;
+  activeCuts=crossingClips(level,tier,geography.disclosure?.hasExceptions(tier));
+  updateLanes(guideLanes,level);
+  for (const {overview,outside} of viewportItems) if (overview && !outside) updateLanes(overview,level);
+}
+
+export function revealFamilies(selection) {
+  const groups=geography.disclosure;
+  const hadExceptions=groups.hasExceptions(laneTier);
+  if (!groups.reveal(selection) || laneLevel===undefined) return;
+  motion?.resetFamilies();
+  if (hadExceptions || groups.hasExceptions(laneTier)) {
+    applyLanes(laneLevel,laneTier);
+    updateHeadings(detailZoom);
+  }
+}
+
 function warmOverviewCrossings() {
   if (typeof requestIdleCallback!=='function') return;
   const cache=crossingsByLevel;
-  let level=1;
+  let level=motion?0:1;
   function warm(deadline) {
     if (cache!==crossingsByLevel || deadline.timeRemaining()<12) return;
-    crossingClips(level++);
-    if (level<=3) requestIdleCallback(warm);
+    const tier=disclosureTier(laneZoomLevels[level]);
+    if (motion) motion.warm(level,tier);
+    else crossingClips(level,tier);
+    level++;
+    if (level<=(motion?laneZoomLevels.length-1:3)) requestIdleCallback(warm);
   }
   requestIdleCallback(warm);
 }
@@ -334,23 +529,102 @@ function branchArc(site, x, y, bounds, sign) {
     : 'M '+pointString(end)+arc+' 0 0';
 }
 
-function branch(group, species, n, site, offset, [x,y,,alignment], index, rId, bound = false) {
+// A single label serves both directions. Scale around the nearer lane
+// to keep lettering clear. The opposite lane is a fixed distance away
+// in map units, so its attachment must compensate for label scaling.
+function attachArrows(part,pivot,detail,ink,tracks,at,n,along,normal,bounds,participant) {
+  const paired=!!tracks[0].offset, side=Math.sign(normal);
+  function shaft(reverse) {
+    const incoming=reverse ? n>0 : n<0;
+    const path=svg('path',{class:'branch-shaft'+(reverse?' reverse':''),
+      [incoming?'marker-mid':'marker-end']:'url(#arrow-secondary)'},detail);
+    detail.insertBefore(path,ink);
+    return {path,incoming};
+  }
+  const forward=shaft(false),back=paired && shaft(true);
+  const [near,far]=side*tracks[0].offset>0 ? [back,forward] : [forward,back];
+  const initial=tracks.at(-1).sites.get(at), spread=paired?6:0;
+  // The far stem passes under the near shaft, without joining it.
+  let bridge;
+  if (far) {
+    const id='side-crossing-'+sideArrows.length;
+    const clip=svg('clipPath',{id},detail);
+    bridge=svg('path',{},clip);
+    far.path.setAttribute('clip-path','url(#'+id+')');
+  }
+  // Evaluate the same attachment for an SVG update or an in-flight
+  // frame. Only the far stem depends on the continuous label scale.
+  participant.project=level=>{
+    const {offset,sites}=tracks[level], site=sites.get(at);
+    const dx=(site.ux-initial.ux)*along-(site.uy-initial.uy)*normal;
+    const dy=(site.uy-initial.uy)*along+(site.ux-initial.ux)*normal;
+    const box={...bounds,x:bounds.x+dx,y:bounds.y+dy};
+    const separation=side*Math.abs(offset);
+    const [x,y]=site.point(0,separation);
+    return {x,y,dx,dy,offset,site,separation,
+      near:sideArrow(site,along-Math.sign(n)*spread,normal,0,box,near.incoming),
+      far:far && (scale=>{
+        const shift=-2*separation/scale;
+        return {d:sideArrow(site,along+Math.sign(n)*spread,normal,shift,box,far.incoming),
+          clip:sidePassage(site,shift)};
+      }),
+    };
+  };
+  let lastLevel,lastScale,current;
+  function update(level,scale) {
+    if (part.classList.contains('selected')) scale=selectedScale ?? scale;
+    if (lastLevel===level && lastScale===scale) return;
+    if (level!==lastLevel) {
+      current=participant.project(level);
+      const {site,offset,separation,dx,dy}=current;
+      const translation=v=>'translate('+coordinates(v)+')';
+      part.setAttribute('transform',translation(site.point(0,-offset)));
+      if (paired) pivot.setAttribute('transform',translation([
+        -site.uy*(separation+offset),site.ux*(separation+offset)]));
+      // At the widest zoom a trim may move the knot onto a bend.
+      // Rotate only the stems and translate the upright lettering.
+      if (dx || dy) ink.setAttribute('transform',translation([dx,dy]));
+      else ink.removeAttribute('transform');
+      near.path.setAttribute('d',current.near);
+    }
+    if (far) {
+      const stem=current.far(scale);
+      far.path.setAttribute('d',stem.d);
+      bridge.setAttribute('d',stem.clip);
+    }
+    lastScale=scale;
+    lastLevel=level;
+  }
+  update(tracks.length-1,1);
+  sideArrows.push(update);
+  if (far) {
+    pairedArrows.push(update);
+    return selected=>update(sideLevel ?? tracks.length-1,(selected?selectedScale:sideScale) ?? 1);
+  }
+}
+
+function branch(group, species, n, site, offset, [x,y,at,alignment,i=0], index, rId, bound = false, tracks) {
   const badge = bound || carrier.has(species.chemical);
   const plate = Boolean(geography.plateScale);
   const content = (Math.abs(n) === 1 ? '' : Math.abs(n) + '× ') + (species.mapName || species.name);
+  if (tracks) site=tracks.at(-1).sites.get(at);
   const origin = site.point(0,offset);
   const dx=x-origin[0], dy=y-origin[1];
   // Limit the run along the lane so the arc rounds outward before the
   // thickness of the main shaft can swallow its visible part.
   const along = mod((dx*site.ux+dy*site.uy)*Math.sign(n),12,24)*Math.sign(n);
   const offsetFromLane = -dx*site.uy+dy*site.ux;
-  const normal = mod(Math.abs(offsetFromLane),34,44)*(Math.sign(offsetFromLane) || 1);
+  const side=Math.sign(offsetFromLane) || 1;
+  const shift=tracks ? side*Math.abs(offset)-offset : 0;
+  const normal = mod(Math.abs(offsetFromLane-shift),tracks ? 28 : 34,geography.composition ? 54 : 44)*side;
   const lx=along*site.ux-normal*site.uy, ly=along*site.uy+normal*site.ux;
   const part=svg('g',{class:'local-annotation ' + (badge?'carrier tone-'+species.color:'small-molecule'),
     transform:'translate('+pointString(origin)+')'},group);
   // Scaling about the attachment contracts the entire annotation together.
-  const detail=svg('g',{class:'branch-detail'},part);
-  const text = label(detail,content,lx,ly+(plate?6:4),'branch-label',alignment);
+  const pivot=tracks && offset ? svg('g',{},part) : part;
+  const detail=svg('g',{class:'branch-detail'},pivot);
+  const ink=tracks ? svg('g',{},detail) : detail;
+  const text = label(ink,content,lx,ly+(plate?6:4),'branch-label',alignment);
   const textBounds = text.getBBox();
   const width = Math.max(24,textBounds.width+10);
   const labelCenter = textBounds.x+textBounds.width/2;
@@ -358,17 +632,41 @@ function branch(group, species, n, site, offset, [x,y,,alignment], index, rId, b
   const top = plate ? textBounds.y+(textBounds.height-height)/2 : ly-10;
   const shapeBounds = {x:labelCenter-width/2,y:top,width,height};
   const shape = svg('rect',{...shapeBounds,rx:badge?height/2:5,
-    class:badge?'carrier-shape':'branch-hit'},detail);
-  const d = branchArc(site,lx,ly,badge?shapeBounds:textBounds,Math.sign(n));
-  const shaft = svg('path',{d,class:'branch-shaft',...(n>0?{'marker-end':'url(#arrow-secondary)'}:{})},detail);
-  detail.insertBefore(shaft,text);
-  detail.insertBefore(shape,text);
+    class:badge?'carrier-shape':'branch-hit'},ink);
+  ink.insertBefore(shape,text);
+  let selectBranch;
+  if (tracks) {
+    part.dataset.part=i;
+    const {x,y,width,height}=badge?shapeBounds:textBounds;
+    const drawing={content,alignment,lx,ly:ly+6,width,shape:badge && shapeBounds,tone:species.color};
+    selectBranch=attachArrows(part,pivot,detail,ink,tracks,at,n,along,normal,{x,y,width,height},drawing);
+    const family=carrierFamilies.find(([,list])=>list.includes(species.chemical))?.[0];
+    const labelShift=x+width/2-lx,baseline=y+height/2-ly;
+    participants.push({
+      el:part,badge,drawing,compartment:species.compartment,group:rId+':'+(family || index),
+      priority:(badge?8:0)+streets[rId].level+(species.chemical==='h'?0:1),
+      earliest:badge ? 0 : ['h','h2o'].includes(species.chemical) ? 2 : 1,
+      at(level,scale) {
+        const t=tracks[level],a=t.sites.get(at);
+        const [ox,oy]=a.point(0,side*Math.abs(t.offset));
+        const [px,py]=a.point(along*scale,normal*scale+side*Math.abs(t.offset));
+        return {box:[px+labelShift*scale,py+baseline*scale,width*scale+5,height*scale+2],
+          stem:[(ox+px)/2,(oy+py)/2,8,8]};
+      },
+    });
+  } else {
+    const d = branchArc(site,lx,ly,badge?shapeBounds:textBounds,Math.sign(n));
+    const shaft = svg('path',{d,class:'branch-shaft',...(n>0?{'marker-end':'url(#arrow-secondary)'}:{})},detail);
+    detail.insertBefore(shaft,shape);
+  }
+  if (geography.composition && !bound) part.dataset.pool=species.id;
   const metadata=bound?{color:species.color}:{pool:species.id};
   register(part,(bound?'bound:':'local:')+rId+':'+index,bound?'cofactor':'local',
-    species.name,[origin[0]+labelCenter,origin[1]+ly],{
-      ...metadata,reaction:rId,n,aliases:species.aliases,location:species.location,
+    species.name,[origin[0]+labelCenter-site.uy*shift,origin[1]+ly+site.ux*shift],{
+      ...metadata,selectBranch,reaction:rId,n,aliases:species.aliases,location:species.location,
     });
   if (bound) part.setAttribute('aria-label',species.name+' · Enzyme-bound cofactor');
+  return part;
 }
 
 function regionalPlacement(spine, amount, index, count, side, custom) {
@@ -401,6 +699,15 @@ const compactCaptions = {
   rpi:'Ribose-P isomerase', alt:'Alanine transaminase', mpc:'MPC',
 };
 
+// The index includes biochemical context for drawn, shared and unplotted
+// reactions alike. These search terms are separate from display aliases.
+function reactionSearchTerms(r) {
+  return [r.short,r.aliases,r.catalogName,r.catalogShort,r.nameAliases?.join(' '),r.stepDetail,
+    r.ec,r.interface,r.cofactors?.join(' '),
+    ...r.regulation.map(e=>[e.effect,e.mechanism,e.regulator].join(' ')),
+  ].filter(Boolean).join(' ');
+}
+
 function drawReactions(parent) {
   const all = svg('g',{class:'reaction-layer'},parent);
   const highlights = svg('g',{class:'route-highlight-layer','aria-hidden':'true'},all);
@@ -412,6 +719,10 @@ function drawReactions(parent) {
     const firstLane=overviewLanes.length;
     const r = reactions[id], reversible = r.direction === '⇌';
     const group = svg('g',{class:'road'+(reversible?' reversible':'')+(s.detail?' corridor-detail':'')+(r.uncertain && !geography.plateScale?' working-model':'')},roads);
+    if (geography.composition) {
+      group.dataset.rank=s.level;
+      geography.disclosure.road(group,s);
+    }
     const routeHalo = svg('g',{class:'route-halo','data-reaction':id},highlights);
     const lanes = svg('g',{},group);
     const parts = [s,...(s.extra || [])];
@@ -433,24 +744,31 @@ function drawReactions(parent) {
       for (const [cx,cy] of s.crossings) svg('circle',{cx,cy,r:10,fill:'black'},mask);
       reverseLayer.setAttribute('mask','url(#'+maskId+')');
     }
+    const partsOnMap = annotations[id] || {};
     let site, spine, captionSpine;
     const spines=[];
     const core = new Set();
     for (const [i, part] of parts.entries()) {
       if (part.from) core.add(part.from);
       if (part.to) core.add(part.to);
-      const source = svg('path',{d:part.d,class:'source-curve'},group);
+      const centerline = svg('path',{d:part.d,class:'source-curve'},group);
+      const source = geography.measure?.(part.d) ?? centerline;
       const length = source.getTotalLength();
-      const gap = reversible ? (s.forwardInside?-1:1)*(r.tone === 'transport' ? 4.3 : 6.5) : 0;
+      const gap = reversible ? (s.forwardInside?-1:1)*laneOffset(r.tone==='transport',geography.composition) : 0;
       const start = part.from ? 13 : 0, end = part.to ? 14 : 0;
       if (!i) {
         site = frame(source,length,length * (s.at ?? .52));
         spine = { source,length,gap };
       }
-      spines.push({source,length,gap});
+      const tracks=geography.composition && plateTracks(source,part,gap,
+        Object.values(partsOnMap).filter(p=>(p[4] ?? 0)===i).map(p=>p[2]));
+      spines.push({source,length,gap,tracks});
       if (i === (s.captionBranch ?? 0)) captionSpine = { source,length };
-      const points=geography.plateScale ? [] : undefined;
-      const forward = lane(source,length,start,end,-gap,false,13,points);
+      const full=tracks && tracks.at(-1);
+      const points=full ? full.forward.points : geography.plateScale ? [] : undefined;
+      const tip=geography.composition ? stationTip(referenceMarkZoom) : 0;
+      const near=start+hubSpace(part.from,referenceMarkZoom), far=end+hubSpace(part.to,referenceMarkZoom);
+      const forward = full ? full.forward.d : lane(source,length,near,far ? far+tip : 0,-gap,false,13,points);
       const tone = primary[r.tone];
       svg('path',{d:part.d,class:'route-glow route-center'},routeHalo);
       const forwardHalo=svg('path',{d:forward,class:'route-glow route-forward','data-route-part':'forward:'+i},routeHalo);
@@ -458,16 +776,16 @@ function drawReactions(parent) {
       const marker=s.annotationLayout && r.uncertain?'working':tone;
       const forwardShaft=svg('path',{d:forward,class:'shaft ' + tone, ...(part.to || part.toLocal ? {'marker-end':'url(#arrow-'+marker+')'} : {})},lanes);
       if (points) cacheOverviewLane([forwardShaft,forwardHalo],source,length,start,end,-gap,false,
-        {d:forward,points},{id,gaps,part:i,order:2*order+1,startPool:part.from,endPool:part.to,arrow:part.to || part.toLocal});
+        {d:forward,points},{id,tone,center:part.d,gaps,part:i,sharedLane:part.sharedLane,order:2*order+1,startPool:part.from,endPool:part.to,arrow:part.to || part.toLocal},tracks);
       if (reversible) {
         const backTone = r.reverse || tone;
-        const reversePoints=points ? [] : undefined;
-        const reverse=lane(source,length,start,end,gap,true,13,reversePoints);
+        const reversePoints=full ? full.reverse.points : points ? [] : undefined;
+        const reverse=full ? full.reverse.d : lane(source,length,near ? near+tip : 0,far,gap,true,13,reversePoints);
         const reverseHalo=svg('path',{d:reverse,class:'route-glow route-reverse','data-route-part':'reverse:'+i},routeHalo);
         const reverseShaft=svg('path',{d:reverse,class:'shaft reverse ' + backTone,
           ...(!part.from ? {} : {'marker-end':'url(#arrow-'+backTone+')'})},reverseLayer);
         if (reversePoints) cacheOverviewLane([reverseShaft,reverseHalo],source,length,start,end,gap,true,
-          {d:reverse,points:reversePoints},{id,gaps,part:i,order:2*order,startPool:part.to,endPool:part.from,arrow:part.from});
+          {d:reverse,points:reversePoints},{id,tone:backTone,gaps,part:i,sharedLane:part.sharedLane,order:2*order,startPool:part.to,endPool:part.from,arrow:part.from},tracks);
       }
     }
     for (const [cx,cy] of s.ports || []) {
@@ -479,7 +797,7 @@ function drawReactions(parent) {
     }
     const localGroup = svg('g',{class:'reaction-annotations'},local);
     const record = register(group,'reaction:'+id,'reaction',r.name,[site.x,site.y],{
-      reaction:id, core:[...core].map(key=>nodes[key]?.pool || key), aliases:[r.short,r.aliases,r.ec,r.cofactors?.join(' '),...r.regulation.map(entry=>entry.effect+' '+entry.mechanism+' '+entry.regulator)].filter(Boolean).join(' '),
+      reaction:id, variants:s.represents, core:[...core].map(key=>nodes[key]?.pool || key), aliases:reactionSearchTerms(r),
       location:compartments[r.location], halo:routeHalo, localGroup,
       overview:geography.plateScale?overviewLanes.slice(firstLane):null,
     });
@@ -487,7 +805,6 @@ function drawReactions(parent) {
     register(caption.group,'enzyme:'+id,'enzyme',r.name,caption.point,{
       reaction:id, location:record.location, aliases:record.aliases,
     });
-    const partsOnMap = annotations[id] || {};
     const corePools = new Set(record.core);
     const total = Object.keys(mappedTerms(r)).filter(key=>!corePools.has(key)).length+(r.boundStates?.length || 0);
     const placementFor = (key,n)=>partsOnMap[key] || (s.annotationLayout
@@ -501,19 +818,26 @@ function drawReactions(parent) {
       const attachment=spines[placement[4] ?? 0];
       const stem=frame(attachment.source,attachment.length,attachment.length*placement[2]);
       const name=s.names?.[key] || s.annotationLayout?.names?.[key];
-      branch(localGroup,name?{...compound,mapName:name}:compound,n,stem,-attachment.gap,placement,key,id);
+      const el=branch(localGroup,name?{...compound,mapName:name}:compound,n,stem,-attachment.gap,placement,key,id,false,attachment.tracks);
+      if (attachment.tracks && r.tone==='transport') (attachment.anchors ??= []).push({el,at:placement[2]});
     }
     for (const state of r.boundStates || []) {
       const placement=placementFor(state.id,state.n);
       const attachment=spines[placement[4] ?? 0];
       const stem=frame(attachment.source,attachment.length,attachment.length*placement[2]);
-      branch(localGroup,{...state,color:state.id,location:record.location},state.n,stem,-attachment.gap,placement,state.id,id,true);
+      branch(localGroup,{...state,color:state.id,location:record.location},state.n,stem,-attachment.gap,placement,state.id,id,true,attachment.tracks);
+    }
+    if (geography.composition && r.tone==='transport') {
+      for (const lane of record.overview) {
+        const spine=spines[lane.part];
+        if (spine.anchors) indexTransport(lane,spine);
+      }
     }
     for (const alias of s.represents || []) {
       const variant=reactions[alias];
       searchable.push({id:'reaction:'+alias,type:'reaction',name:variant.name,reaction:alias,
         point:record.point,core:record.core,location:compartments[variant.location],
-        aliases:[variant.short,variant.aliases,variant.ec,alias].filter(Boolean).join(' ')});
+        aliases:reactionSearchTerms(variant)});
     }
     if (s.annotationLayout && r.regulation.length) {
       const regulation = s.annotationLayout.regulation || [.64,64*Math.sign(s.caption[1])];
@@ -524,8 +848,46 @@ function drawReactions(parent) {
   return {roads,highlights,local,names};
 }
 
+// Search also indexes chemistry without a road or a permanently plotted pool.
+// Only real positions may move the camera.
+function addCatalogEntries() {
+  if (!geography.coverage) return;
+  const seen=new Set(searchable.map(item=>item.pool));
+  const shared=new Map();
+  if (geography.composition) {
+    const layout=mapRouteLayout(geography,reactions);
+    for (const id of Object.keys(geography.representatives)) {
+      for (const {from,fromStation,to,toStation} of layout.links(id)) {
+        for (const [key,station] of [[from,fromStation],[to,toStation]]) {
+          if (seen.has(key) || key===station) continue;
+          if (!shared.has(key)) shared.set(key,new Set());
+          shared.get(key).add(station);
+        }
+      }
+    }
+  }
+  for (const [id,r] of Object.entries(reactions)) {
+    const coverage=geography.coverage[id];
+    if (coverage.mode==='detail') {
+      searchable.push({id:'reaction:'+id,type:'reaction',reaction:id,name:r.name,
+        location:compartments[r.location],core:r.backbone,
+        aliases:reactionSearchTerms(r)});
+    }
+    for (const key of Object.keys(r.terms)) {
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const p=pool(key),stations=[...shared.get(key) || []];
+      const node=nodes[stations[0]];
+      searchable.push({id:'pool:'+key,type:'pool',pool:key,name:p.name,location:p.location,
+        stations,point:node?[node.x,node.y]:null,
+        aliases:[key,p.aliases].join(' ')});
+    }
+  }
+}
+
 function drawNodes(parent) {
   const layer = svg('g',{class:'node-layer'},parent);
+  const anchors=new Map(labelLevels.filter(l=>l.landmark.station).map(l=>[l.landmark.station,l.group]));
   const overviewStations = new Set(Object.values(streets)
     .filter(street=>!street.detail)
     .flatMap(street=>[street,...(street.extra || [])].flatMap(part=>[part.from,part.to])));
@@ -535,16 +897,39 @@ function drawNodes(parent) {
       (overviewStations.has(id)?'':' corridor-detail');
     const g = svg('g',{class:className,transform:'translate('+n.x+' '+n.y+')',tabindex:0},layer);
     const caption = n.label || p.name;
+    geography.disclosure?.station(g,id);
     svg('circle',{r:19,class:'node-hit'},g);
-    svg('circle',{r:n.major?16:13,class:'node-halo'},g);
-    svg('circle',{r:n.major?9.2:7.2,class:'node-dot'},g);
-    label(g,caption,n.dx,n.dy,'node-name',n.anchor);
+    svg('circle',{r:n.major?16:13,class:'node-halo'+(n.hub?' hub':'')},g);
+    svg('circle',{r:n.major?9.2:7.2,class:'node-dot'+(n.hub?' hub':'')},g);
+    const name=label(g,caption,n.dx,n.dy,'node-name',n.anchor);
+    if (geography.composition) {
+      // Letter heights are capped at reading scale. Keep each label's
+      // near edge clear of the marker and both antiparallel shafts.
+      const dx=parseFloat(n.dx), dy=parseFloat(n.dy)-.35;
+      const edge=n.labelOffsetFloor;
+      name.style.transform='translate(calc('+dx+' * max(0px,'+edge+'px - 1em)),calc('+dy+' * max(0px,'+edge+'px - 1em)))';
+    }
+    if (geography.composition && n.shortLabel) stationCaptions.push({
+      line:name.firstChild, full:caption, short:n.shortLabel,
+    });
+    if (geography.composition && anchors.has(id)) {
+      // The two levels belong to the same station. A single CSS state
+      // switches them for search, focus, selection and the tracker.
+      g.classList.add('named-at-fit');
+      const title=anchors.get(id);
+      title.dataset.station=id;
+      svg('g',{class:'geography'},g).append(title);
+    }
     if (n.overviewLabel) {
       const text=label(g,n.overviewLabel,0,0,'regional-node-overview',n.anchor);
       text.style.setProperty('--regional-label-x',n.anchor==='middle'?0:6*Math.sign(n.dx));
       text.style.setProperty('--regional-label-y',n.dy<-12?-7:n.dy>12?14:4);
     }
-    register(g,'node:'+id,'node',p.name,[n.x,n.y],{pool:n.pool || id,location:p.location,aliases:geography.plateScale?[p.aliases,caption.replaceAll('|',' '),p.id].join(' '):p.aliases});
+    const aliases=geography.plateScale ? [p.aliases,caption.replaceAll('|',' '),n.searchLabel,p.id].join(' ') : p.aliases;
+    register(g,'node:'+id,'node',p.name,[n.x,n.y],{
+      pool:n.pool || id, location:p.location, aliases:n.shortLabel ? aliases+' '+n.shortLabel : aliases,
+    });
+    if (geography.composition) g.setAttribute('aria-label',p.name+' · '+p.location);
   }
   return layer;
 }
@@ -604,13 +989,14 @@ export function renderViewport({x,y,k},{width,height}) {
   if (!viewportItems.length || !width || !height) return;
   // Keep a band outside the SVG viewport, including the areas under the glass
   // panels. Details are ready before they can enter the visible map.
-  const overflow=72;
+  const overflow=geography.composition ? sceneMargin+8 : 72;
   const left=(-x-overflow)/k, top=(-y-overflow)/k;
   const right=(width-x+overflow)/k, bottom=(height-y+overflow)/k;
   // At wider zooms, symbols and selected labels can extend farther from
   // their anchors. This scale conservatively bounds both the largest node
   // label and the branch scale measured above.
-  const expansion=Math.max(0,referenceMarkZoom/k-1);
+  const captionZoom=geography.composition ? 10.5/minorMetaboliteFontSize : referenceMarkZoom;
+  const expansion=Math.max(0,captionZoom/k-1);
   const keepLaneLevel=laneLevel===zoomLaneLevel(k);
   for (const item of viewportItems) {
     let horizontal=item.branchOverhang, vertical=item.branchOverhang;
@@ -634,19 +1020,33 @@ export function renderViewport({x,y,k},{width,height}) {
 }
 
 export function buildMap(map, world, profileGeography) {
+  motion?.destroy();
+  motion=null;
   geography=profileGeography;
+  laneZoomLevels=geography.composition ? [.07,.094,...readingLevels] : [.10,...readingLevels];
   labelLevels=[];
+  stationCaptions=[];
+  fullCaptions=true;
   detailZoom=undefined;
+  overviewZoom=0;
   overviewLanes=[];
-  laneLevel=undefined;
+  guideLanes=[];
+  laneLevel=laneTier=activeCuts=undefined;
   crossingsByLevel=[];
   viewportItems=[];
   plateLayers=null;
+  participants=[];
+  sideArrows=[];
+  transportLanes=[];
+  pairedArrows=[];
+  sideLevel=sideScale=selectedScale=undefined;
   geography.prepare?.();
+  geography.disclosure?.reset();
   ({nodes,streets,landmarks,contours,annotations}=geography);
   searchable.length=0;
   world.replaceChildren();
   map.classList.add('preparing-map');
+  map.classList.toggle('whole-cell',Boolean(geography.composition));
   map.classList.toggle('has-plate',Boolean(geography.plateScale));
   if (geography.plateScale) map.style.setProperty('--base-metabolite-font-size',minorMetaboliteFontSize+'px');
   map.classList.toggle('has-regional-detail',Boolean(geography.regionalDetail));
@@ -655,31 +1055,59 @@ export function buildMap(map, world, profileGeography) {
   const crossings=geography.plateScale?svg('defs',{class:'road-crossing-defs'},world):null;
   const reactionsLayers=drawReactions(world);
   const nodeLayer=drawNodes(world);
+  addCatalogEntries();
   // Centered location labels can cross a reaction. Paint their outlines above
   // the strokes to keep short labels legible inside small compartments.
+  if (geography.composition) world.append(pathwayLayer);
   if (locationLayer) world.append(locationLayer);
   if (geography.plateScale) {
     plateLayers={...reactionsLayers,guideLayer,pathwayLayer,locationLayer,nodeLayer,crossings,markers:map.querySelector('#arrow-cat').parentNode};
     // Headings use the reference screen-sized typography. Reveal neighbors as
     // soon as both fit, without ever moving either anchor.
+    const clearance=geography.composition && overviewClearance(geography);
     const ranked=[];
-    for (const item of labelLevels.sort((a,b)=>a.landmark.priority-b.landmark.priority)) {
-      const {x,y}=item.landmark;
-      const box=item.textNode.getBBox();
-      item.centerOffset=item.landmark.centered ? -(box.y+box.height/2) : 0;
-      const top=box.y+item.centerOffset;
-      item.bounds={left:box.x,right:box.x+box.width,top,bottom:top+box.height};
-      item.min=item.landmark.minimumZoom || 0;
-      for (const other of ranked) {
-        if (!other.landmark.route && item.min>=plateLocationFadeEnd) continue;
-        const dx=x-other.landmark.x, dy=y-other.landmark.y;
-        const a=item.bounds, b=other.bounds;
-        const fitsX=dx>0 ? (b.right-a.left+12)/dx : dx<0 ? (a.right-b.left+12)/-dx : Infinity;
-        const fitsY=dy>0 ? (b.bottom-a.top+6)/dy : dy<0 ? (a.bottom-b.top+6)/-dy : Infinity;
-        const fits=Math.min(fitsX,fitsY);
-        if (fits>other.min) item.min=Math.max(item.min,fits);
+    const ordered=labelLevels.sort((a,b)=>a.landmark.priority-b.landmark.priority);
+    for (const title of ordered) {
+      if (title.compact) title.short={landmark:title.landmark,textNode:title.compact};
+      for (const item of title.short ? [title,title.short] : [title]) {
+        const {x,y}=item.landmark;
+        const box=item.textNode.getBBox();
+        item.centerOffset=item.landmark.centered ? (item.landmark.offset?.[1] || 0)-(box.y+box.height/2) : 0;
+        const top=box.y+item.centerOffset;
+        item.bounds={left:box.x,right:box.x+box.width,top,bottom:top+box.height};
+        if (item===title && item.landmark.station) {
+          nodes[item.landmark.station].overviewBox={x,y,...item.bounds};
+        }
+        // Full structure names are geographic anchors. They reserve
+        // space first, even when a road goes through their center.
+        if (item.landmark.structure) {
+          item.min=0;
+          ranked.push(item);
+          continue;
+        }
+        if (clearance) clearance(item);
+        else item.min=item.landmark.minimumZoom || 0;
+        for (const other of ranked) {
+          if (item.landmark===other.landmark) continue;
+          if (!other.landmark.route && item.min>=(geography.composition ? .154 : plateLocationFadeEnd)) continue;
+          const dx=x-other.landmark.x, dy=y-other.landmark.y;
+          const a=item.bounds, b=other.bounds;
+          const spacing=geography.composition && item.landmark.station ? 6 : 12;
+          const fitsX=dx>0 ? (b.right-a.left+spacing)/dx : dx<0 ? (a.right-b.left+spacing)/-dx : Infinity;
+          const fitsY=dy>0 ? (b.bottom-a.top+spacing/2)/dy : dy<0 ? (a.bottom-b.top+spacing/2)/-dy : Infinity;
+          const fits=Math.min(fitsX,fitsY,other.landmark.structure ? .145 : Infinity);
+          if (fits>other.min) item.min=Math.max(item.min,fits);
+        }
+        ranked.push(item);
       }
-      ranked.push(item);
+    }
+    // Adjacent names share a little space on compact maps. Use the actual
+    // measured type boxes instead of estimating widths from character count.
+    const areas=new Map(ranked.filter(t=>t.landmark.structure).map(t=>[t.landmark.structure,t]));
+    for (const [left,right] of [['droplet','erTube'],['outerMito','peroxisome']]) {
+      if (!areas.has(left) || !areas.has(right)) continue;
+      const pair=[areas.get(left),areas.get(right)];
+      for (const item of pair) item.neighbors=pair;
     }
     // Center the measured text block across browsers, including multiline
     // headings. Do the SVG writes after all bounds have been read.
@@ -689,7 +1117,26 @@ export function buildMap(map, world, profileGeography) {
         line.setAttribute('y',Number(line.getAttribute('y'))+centerOffset);
       }
     }
+    if (geography.composition) {
+      placeParticipants(geography,participants,laneZoomLevels);
+    }
     viewportItems=measureViewportItems(world);
+    if (geography.composition && typeof Path2D==='function') {
+      const stations=searchable.filter(r=>r.type==='node' && r.el)
+        .map(({el,id})=>({el,key:id.slice(5),node:nodes[id.slice(5)]}));
+      // Badge fills are fixed. Lettering follows the current Map key ink
+      // even on branches that were offscreen when the appearance changed.
+      const palette=new Map();
+      const branches=participants.map(({drawing,el,badge})=>{
+        if (badge && !palette.has(drawing.tone))
+          palette.set(drawing.tone,getComputedStyle(el.querySelector('.carrier-shape')).fill);
+        return {...drawing,el,fill:palette.get(drawing.tone),band:+el.dataset.band};
+      });
+      const enzymes=viewportItems.filter(item=>item.element.classList.contains('enzyme-caption'));
+      motion=motionLayer(map,{stations,labels:labelLevels,lanes:overviewLanes,streets,branches,enzymes,
+        heading:headingState,metrics:cellMetrics,clips:crossingClips,groups:geography.disclosure});
+    }
+    participants=[];
     warmOverviewCrossings();
   }
   map.classList.remove('preparing-map');
@@ -701,19 +1148,151 @@ const smoothstep = (k,a,b) => {
   return t*t*(3-2*t);
 };
 
+const districtVisibility=k=>smoothstep(k,.108,.13);
+const corridorVisibility=k=>smoothstep(k,.18,.24);
+const disclosureTier=k=>geography.composition
+  ? (corridorVisibility(k)>.025 ? 2 : districtVisibility(k)>.025 ? 1 : 0) : 2;
+
 function setDetailValue(element,name,value) {
   const next=String(value);
   if (element.style.getPropertyValue(name)!==next) element.style.setProperty(name,next);
 }
 
-export function setDetail(map,k) {
-  if (k===detailZoom) return;
+export function setDetail(map,k,fit=overviewZoom) {
+  if (k===detailZoom && fit===overviewZoom) return;
+  overviewZoom=fit;
   detailZoom=k;
+  if (stationCaptions.length && fullCaptions!==(k>=.43)) {
+    fullCaptions=k>=.43;
+    for (const {line,full,short} of stationCaptions) line.textContent=fullCaptions ? full : short;
+  }
+  updateHeadings(k);
+  updateLayerDetail(map,k);
+}
+
+function titleThreshold(item,tier) {
+  let min=item.min;
+  if (item.conflicts) {
+    for (const [group,scale] of item.conflicts) {
+      if (tier>=(group==='unsaturated'?2:1) || geography.disclosure.isOpen(group)) min=Math.max(min,scale);
+    }
+  }
+  return min;
+}
+
+// A clipped band beyond the screen lets the compositor translate the
+// live SVG, including its highlighted overlays, between viewport updates.
+export const sceneMargin=176;
+export const localDetailZoom=participantBands[0];
+export function drawMotion(view,size) {
+  // Beyond this scale, SVG caps change the widths and type sizes independently.
+  return motion && view.k<1.08 && motion.draw(view,size);
+}
+export function hideMotion() { motion?.hide(); }
+
+// Both views use the same lane geometry, stroke hierarchy and disclosure
+// boundaries. The canvas never chooses a pathway, a label or a zoom tier.
+const cellLevels={
+  'major-detail':[.129,.145], 'node-detail':[.182,.224], 'local-detail':[localDetailZoom,.32],
+};
+
+const areaSize=k=>.78+.22*smoothstep(k,.012,.051);
+function cellMetrics(k) {
+  const level=zoomLaneLevel(k), tier=disclosureTier(k);
+  const overviewStroke=mod(.205/k,mod(1.17/k,.56,1),7);
+  const symbolScale=mod(.398/k,1,7.7);
+  const read=smoothstep(k,.065,.185);
+  const arrow=mod(1.08/k,.68,Math.min(.84+1.2*k,1));
+  // Round caps occupy part of each transport gap.
+  const extra=mod(7*overviewStroke+1.75/k-6*symbolScale,0,3.4*symbolScale);
+  return {
+    level,tier,overviewStroke,symbolScale,extra,enzyme:smoothstep(k,.61,.79),
+    bands:participantBands.map(min=>+smoothstep(k,min,min+.028).toFixed(3)),
+    annotationScale:mod(10.5/k,minorMetaboliteFontSize,55)/minorMetaboliteFontSize,
+    selectedScale:Math.max(1,10.5/(minorMetaboliteFontSize*k)),
+    location:(1-smoothstep(k,.113,.145)).toFixed(3),
+    areas:(1-smoothstep(k,Math.max(.113,overviewZoom*1.08),Math.max(.145,overviewZoom*1.4))).toFixed(3),
+    areaSize:areaSize(k),
+    // Meet the same 61-unit station caption on its way to reading size.
+    stationSize:1-(1-.145*61/11)*smoothstep(k,.116,.145),
+    major:+smoothstep(k,...cellLevels['major-detail']).toFixed(3),
+    minor:+smoothstep(k,...cellLevels['node-detail']).toFixed(3),
+    district:districtVisibility(k),corridor:corridorVisibility(k),
+    hub:hubRadius(mod(k,laneZoomLevels[0],referenceMarkZoom)),tip:stationTip(laneZoomLevels[level]),
+    arrowX:arrow*symbolScale,arrowY:arrow*Math.max(.89,symbolScale*.69),
+    principal:(10.7-3.7*read)*overviewStroke,paired:(8.5-2.5*read)*overviewStroke,
+    light:(5.8+1.2*read)*overviewStroke,guideWeight:mod(.85/k,2.35,17),
+  };
+}
+
+// A label fades into the space that clears for it. A newly visible set
+// of roads displaces conflicting titles at the speed of the roads' fade.
+function headingState(item,k,tier) {
+  const h=item.landmark, threshold=titleThreshold(item,tier);
+  const short=Boolean(item.short && k<threshold);
+  const chosen=short ? item.short : item;
+  if (!geography.composition) {
+    const min=chosen.min, fades=h.minimumZoom>0;
+    const alpha=fades ? smoothstep(k,min,min+secondaryPathwayFadeWidth) : Number(k>=min);
+    return {short,opacity:alpha.toFixed(3),fades};
+  }
+  if (h.structure) {
+    // Keep the full area name within its opening while room permits.
+    // On very small maps preserve a readable minimum and its outline.
+    const width=item.bounds.right-item.bounds.left;
+    const size=h.openSpan ? Math.min(1,Math.max(.8,h.openSpan*k/width)/areaSize(k)) : 1;
+    return {opacity:'1.000',dx:areaShift(item,k),size};
+  }
+  // Anything that already fits in the initial overview starts at full
+  // contrast. Farther in, reveal new titles over a relative zoom interval.
+  const reveal=min=>min<=overviewZoom ? Number(k>=min) : smoothstep(k,min,min+mod(min*.1,.004,.023));
+  let alpha=reveal(item.short ? Math.min(item.min,item.short.min) : item.min);
+  for (const [group,min] of chosen.conflicts) {
+    const opening=geography.disclosure.isOpen(group) ? 1 :
+      group==='unsaturated' ? corridorVisibility(k) : districtVisibility(k);
+    alpha=Math.min(alpha,1-opening*(1-reveal(min)));
+  }
+  const dy=h.expandedY && (h.expandedY-h.y)*
+    (geography.disclosure.isOpen('unsaturated') ? 1 : smoothstep(k,.146,.18));
+  let size=1;
+  if (item.short && !short && h.text===h.compact) {
+    const ratio=(item.short.bounds.right-item.short.bounds.left)/(item.bounds.right-item.bounds.left);
+    size=ratio+(1-ratio)*reveal(threshold);
+  }
+  return {short,opacity:alpha.toFixed(3),fades:true,dy,size};
+}
+
+// Full names are fixed at their centers on normal maps. When the entire
+// cell is narrower than a phone, keep the two adjacent upper labels apart
+// and the right edge of each label inside the map.
+function areaShift(item,k) {
+  if (k>=.03) return 0;
+  const size=areaSize(k), edge=geography.extent[2]*k+8;
+  const limit=t=>edge-t.bounds.right*size;
+  const center=item.landmark.x*k;
+  if (!item.neighbors) return Math.min(0,limit(item)-center)/k;
+  const [a,b]=item.neighbors;
+  const gap=(a.bounds.right-b.bounds.left)*size+5;
+  const left=a.landmark.x*k,right=b.landmark.x*k;
+  const x=Math.min(limit(b),right+Math.max(0,gap-right+left)*.5);
+  return ((item===b ? x : Math.min(left,x-gap))-center)/k;
+}
+
+function updateHeadings(k) {
+  const tier=disclosureTier(k);
   for (const item of labelLevels) {
-    const fades=item.landmark.minimumZoom>0;
-    const opacity=fades
-      ? smoothstep(k,item.min,item.min+secondaryPathwayFadeWidth).toFixed(3)
-      : k<item.min ? '0.000' : '1.000';
+    const {dx=0,dy=0,short,opacity,fades,size=1}=headingState(item,k,tier);
+    if ((dx || dy || item.dx || item.dy) && (dx!==item.dx || dy!==item.dy)) {
+      item.group.setAttribute('transform','translate('+dx+' '+dy+')');
+      item.dx=dx;
+      item.dy=dy;
+    }
+    if ((item.size || 1)!==size) item.group.style.setProperty('--title-size',item.size=size);
+    if (item.short && short!==item.useShort) {
+      item.textNode.style.display=short?'none':'';
+      item.compact.style.display=short?'':'none';
+      item.useShort=short;
+    }
     const hidden=opacity==='0.000';
     if (item.hidden!==hidden) item.group.classList.toggle('label-below-zoom',item.hidden=hidden);
     if (fades && item.opacity!==opacity) {
@@ -721,28 +1300,50 @@ export function setDetail(map,k) {
       item.group.classList.toggle('faint-pathway-title',Number(opacity)<=.15);
     }
   }
+}
+
+function updateLayerDetail(map,k) {
   const plate=Boolean(plateLayers);
+  const ink=geography.composition && cellMetrics(k);
+  const overviewStroke=ink ? ink.overviewStroke
+    : plate ? Math.max(1,.195/k) : Math.min(2.05,Math.max(1,.39/k));
   if (plate) {
     // Scope zoom styles to the SVG layers that use them. Changing an
     // inherited property on the root restyles the entire map in WebKit.
     const {guideLayer,pathwayLayer,locationLayer,roads,highlights,nodeLayer,markers}=plateLayers;
     setDetailValue(pathwayLayer,'--plate-heading-scale',1/k);
-    setDetailValue(locationLayer,'--plate-heading-scale',1/k);
-    const locationOpacity=(1-smoothstep(k,plateMinZoom,plateLocationFadeEnd)).toFixed(3);
-    setDetailValue(locationLayer,'--location-detail',locationOpacity);
+    // Fixed-size locator titles leave the map before detail zoom. Once
+    // hidden, their transform must not invalidate every station on a pinch.
+    const locatorScale=ink && !+ink.location ? 1 : 1/k;
+    setDetailValue(locationLayer,'--plate-heading-scale',ink ? (+ink.areas ? ink.areaSize/k : 1) : locatorScale);
+    if (ink) setDetailValue(nodeLayer,'--plate-heading-scale',locatorScale*ink.stationSize);
+    const locationOpacity=ink ? ink.location : (1-smoothstep(k,plateMinZoom,plateLocationFadeEnd)).toFixed(3);
+    setDetailValue(locationLayer,'--location-detail',ink?.areas ?? locationOpacity);
+    if (ink) map.classList.toggle('show-areas',ink.areas!=='0.000');
     map.classList.toggle('show-location-labels',locationOpacity!=='0.000');
-    const symbolScale=Math.max(1,referenceMarkZoom/k);
+    const symbolScale=ink ? ink.symbolScale : Math.max(1,referenceMarkZoom/k);
     for (const layer of [guideLayer,roads,highlights,nodeLayer,markers]) setDetailValue(layer,'--plate-symbol-scale',symbolScale);
-    const level=zoomLaneLevel(k);
-    if (level!==laneLevel) {
-      for (const {overview,outside} of viewportItems) if (overview && !outside) updateLanes(overview,level);
-      laneLevel=level;
+    const level=zoomLaneLevel(k), tier=disclosureTier(k);
+    if (ink) {
+      dashScale=symbolScale;
+      dashExtra=ink.extra;
+      setDetailValue(roads,'--dash-extra',ink.extra+'px');
+      setDetailValue(roads,'--principal-width',ink.principal+'px');
+      setDetailValue(roads,'--paired-width',ink.paired+'px');
+      setDetailValue(roads,'--light-width',ink.light+'px');
+      setDetailValue(guideLayer,'--guide-weight',ink.guideWeight);
+      setDetailValue(markers,'--arrow-tip',ink.tip*12/17+'px');
+      setDetailValue(nodeLayer,'--hub-radius',ink.hub+'px');
+      setDetailValue(markers,'--arrow-x',ink.arrowX);
+      setDetailValue(markers,'--arrow-y',ink.arrowY);
     }
+    if (level!==laneLevel || tier!==laneTier) applyLanes(level,tier);
+    if (geography.composition) refreshTransportDashes();
   }
   // The hepatocyte plate uses a larger coordinate space than the reference
   // map. Its labels can become useful at lower camera scales.
-  const enzymeDetail=plate ? smoothstep(k,.40,.49) : smoothstep(k,.66,.86);
-  const layers = plate ? {
+  const enzymeDetail=ink ? ink.enzyme : plate ? smoothstep(k,.40,.49) : smoothstep(k,.66,.86);
+  const layers = ink ? cellLevels : plate ? {
     'major-detail':[.15,.21], 'node-detail':[.19,.245], 'local-detail':[.43,.5],
   } : {
     'major-detail':[.31,.46], 'node-detail':[.56,.74], 'local-detail':[.98,1.17],
@@ -758,7 +1359,7 @@ export function setDetail(map,k) {
     if (plate) map.classList.toggle('show-'+id,opacity!=='0.000');
   }
   if (plate) map.classList.toggle('show-enzyme-detail',enzymeOpacity!=='0.000');
-  map.classList.toggle('can-inspect-details',k>(plate ? .46 : 1.08));
+  map.classList.toggle('can-inspect-details',k>(geography.composition ? localDetailZoom : plate ? .46 : 1.08));
   const pathways = 1-enzymeDetail;
   setDetailValue(plate?plateLayers.pathwayLayer:map,'--pathway-detail',pathways.toFixed(3));
   map.classList.toggle('can-inspect-pathways',pathways>.15);
@@ -767,26 +1368,48 @@ export function setDetail(map,k) {
   const screenUnit=(1/k)+'px';
   if (plate) {
     const {pathwayLayer,locationLayer,names,nodeLayer,local}=plateLayers;
-    for (const layer of [pathwayLayer,locationLayer,nodeLayer]) setDetailValue(layer,'--screen-unit',screenUnit);
-    // The caption font and outline already sit at their caps through 1×.
+    for (const layer of [pathwayLayer,locationLayer]) setDetailValue(layer,'--screen-unit',screenUnit);
+    // At these scales both sizes are at their CSS caps. Keep the inherited
+    // value constant to avoid recalculating every label on every frame.
+    setDetailValue(nodeLayer,'--screen-unit',ink && k>=11/19 && k<=1 ? '1px' : screenUnit);
     setDetailValue(names,'--screen-unit',k<=1?'1px':screenUnit);
-    const minFontSize=minorMetaboliteScreenSize/k;
-    const fontSize=Math.max(Math.min(minorMetaboliteFontSize,20/k),Math.min(42,minFontSize));
+    const minFontSize=(geography.composition ? 10.5 : minorMetaboliteScreenSize)/k;
+    const fontSize=Math.max(Math.min(minorMetaboliteFontSize,20/k),Math.min(geography.composition ? 55 : 42,minFontSize));
     setDetailValue(nodeLayer,'--minor-metabolite-font-size',fontSize+'px');
-    setDetailValue(local,'--annotation-scale',fontSize/minorMetaboliteFontSize);
-    setDetailValue(local,'--selected-annotation-scale',Math.max(fontSize,minFontSize)/minorMetaboliteFontSize);
+    const scale=fontSize/minorMetaboliteFontSize;
+    const priorSelected=selectedScale;
+    selectedScale=Math.max(fontSize,minFontSize)/minorMetaboliteFontSize;
+    if (ink) {
+      for (const [band,alpha] of ink.bands.entries()) {
+        setDetailValue(local,'--band-'+band,alpha.toFixed(3));
+        setDetailValue(local,'--hit-'+band,alpha>.45?'auto':'none');
+      }
+    }
+    setDetailValue(local,'--annotation-scale',scale);
+    setDetailValue(local,'--selected-annotation-scale',selectedScale);
+    if (geography.composition && (sideLevel!==laneLevel || scale!==sideScale || priorSelected!==selectedScale)) {
+      for (const update of sideLevel!==laneLevel ? sideArrows : pairedArrows) update(laneLevel,scale);
+      sideLevel=laneLevel;
+      sideScale=scale;
+    }
   } else {
     setDetailValue(map,'--screen-unit',screenUnit);
     setDetailValue(map,'--annotation-scale',Math.min(1,annotationMaxScale/k));
   }
-  const overviewStroke=plate ? Math.max(1,.195/k) : Math.min(2.05,Math.max(1,.39/k));
   setDetailValue(plate?plateLayers.roads:map,'--overview-stroke',overviewStroke);
-  const corridorDetail = smoothstep(k,.26,.43);
-  for (const layer of plate?[plateLayers.roads,plateLayers.nodeLayer]:[map]) {
+  if (geography.composition) {
+    const district=ink.district;
+    map.classList.toggle('show-district',district>.025);
+    for (const layer of [plateLayers.roads,plateLayers.nodeLayer,plateLayers.guideLayer]) {
+      setDetailValue(layer,'--district-detail',district.toFixed(3));
+    }
+  }
+  const corridorDetail = ink ? ink.corridor : smoothstep(k,.26,.43);
+  for (const layer of plate?[plateLayers.roads,plateLayers.nodeLayer,plateLayers.guideLayer]:[map]) {
     setDetailValue(layer,'--corridor-detail',corridorDetail.toFixed(3));
   }
   map.classList.toggle('show-detail-corridors',corridorDetail>.025);
-  map.classList.toggle('can-inspect-enzymes',k>(plate ? .445 : .75));
+  map.classList.toggle('can-inspect-enzymes',k>(geography.composition ? .65 : plate ? .445 : .75));
   map.classList.toggle('can-inspect-names',k>(plate ? .215 : .64));
   if (map.classList.contains('has-regional-detail')) {
     map.classList.toggle('regional-fit',k<.27);

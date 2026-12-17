@@ -1,6 +1,6 @@
 import { renderMolecule } from './molecule-renderer.mjs';
 import { carriedMoleculePairs } from './molecule-itinerary.mjs';
-import { alignMolecules, atomMapping, markBonds, morphMolecules, poseMolecules,
+import { alignMolecules, atomMapping, groupPairs, markBonds, morphMolecules, poseMolecules,
   prepareDepiction } from './molecule-transition.mjs';
 
 const duration=320;
@@ -49,6 +49,9 @@ export function createMoleculeTracker(panel,{escape,reduceMotion,onStep}) {
         '<div class="tracker-progress"><span id="tracker-position" aria-live="polite"></span>'+
         '<div id="tracker-meter" class="tracker-meter" role="progressbar" aria-label="Route progress" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0">'+
         '<span aria-hidden="true"></span></div></div>'+
+        '<div class="tracker-titles"><p class="tracker-reaction" id="tracker-reaction"></p>'+
+        [...new Set(session.frames.map(frame=>frame.title))].map(title=>
+          '<p class="tracker-reaction" aria-hidden="true" data-title="'+escape(title)+'"></p>').join('')+'</div>'+
         '<div class="tracker-stage" id="tracker-stage" role="group" aria-label="Current molecular structures"></div>'+
         '<p class="tracker-bond-only" id="tracker-bond-only" hidden>Bond changes shown. Equivalent atoms are unassigned.</p>'+
         '<div class="tracker-controls">'+
@@ -63,11 +66,13 @@ export function createMoleculeTracker(panel,{escape,reduceMotion,onStep}) {
     const key=JSON.stringify(frame.molecules.map(({chemical,part,structure,amount})=>
       [part || chemical,structure || chemical,amount]));
     const outgoing=query('.tracker-structures:not([aria-hidden])');
-    // A transport step can reuse the drawing across compartments.
+    // A transfer preserves the molecule, including its exact pose. Animate
+    // only the changed bond annotations. Never dissolve an unchanged scaffold.
     if (key===renderedKey && outgoing) {
+      const fade=motion && !reduceMotion.matches?duration:0;
       for (const [i,molecule] of frame.molecules.entries()) {
         const svg=outgoing.children[i].querySelector('svg');
-        if (svg) markBonds(svg,details?.[molecule.part || molecule.chemical]?.changes);
+        if (svg) animations.push(...markBonds(svg,details?.[molecule.part || molecule.chemical]?.changes,fade));
       }
       if (!poses.has(frame)) poses.set(frame,poses.get(renderedFrame));
       renderedFrame=frame;
@@ -76,7 +81,7 @@ export function createMoleculeTracker(panel,{escape,reduceMotion,onStep}) {
     const width=frame.molecules.length>1?Math.min(174,Math.max(148,Math.floor((stage.clientWidth-12)/2))):300;
     if (!stage.childElementCount) stage.textContent='Loading structures…';
     const drawings=await Promise.all(frame.molecules.map(molecule=>
-      renderMolecule(molecule.structure || molecule.chemical,width).catch(()=>({error:true}))));
+      molecule.nameOnly?null:renderMolecule(molecule.structure || molecule.chemical,width).catch(()=>({error:true}))));
     if (request!==version || !stage.isConnected) return;
 
     const slide=document.createElement('div');
@@ -89,34 +94,39 @@ export function createMoleculeTracker(panel,{escape,reduceMotion,onStep}) {
       item.dataset.part=molecule.part || molecule.chemical;
       item.dataset.amount=molecule.amount;
       if (artwork?.expanded) item.classList.add('tracker-molecule-expanded');
+      const qualifier = molecule.structure ? molecule.example ?? 'Representative fragment' :
+        /^(Shown in|R =)/.test(artwork?.abbreviation) ? artwork.abbreviation : '';
       const label=(Math.abs(molecule.amount-1)>1e-8?countText(molecule.amount):'')+molecule.name;
       item.innerHTML='<div class="tracker-art">'+(artwork?.svg || '<p>'+
         (artwork?.error?'Structure could not be loaded.':'Verified structure unavailable.')+'</p>')+'</div>'+
-        '<figcaption><strong>'+escape(label)+'</strong>'+(molecule.structure?'<span>'+escape(molecule.example || 'Representative fragment')+'</span>':'')+'</figcaption>';
+        '<figcaption><strong>'+escape(label)+'</strong>'+(qualifier?'<span>'+escape(qualifier)+'</span>':'')+'</figcaption>';
       const svg=item.querySelector('svg');
       if (svg) {
         svg.setAttribute('role','img');
         svg.setAttribute('aria-label',[molecule.name+' skeletal structure',artwork.abbreviation].filter(Boolean).join('. '));
-        prepareDepiction(svg);
+        prepareDepiction(svg,artwork.rings);
         markBonds(svg,details?.[molecule.part || molecule.chemical]?.changes);
       }
       slide.append(item);
     }
     if (!frame.molecules.length) slide.textContent='No tracked molecular product for this step.';
-    const opacity=outgoing?Number(getComputedStyle(outgoing).opacity):0;
+    const animate=outgoing && !reduceMotion.matches;
+    const height=animate?stage.getBoundingClientRect().height:0;
+    const opacity=animate?Number(getComputedStyle(outgoing).opacity):0;
     const reverse=motion?.reverse;
     const reactionFrame=reverse?motion.previous:frame;
     const adjacent=Boolean(motion && motion.previous===renderedFrame);
     const matchesDepiction=!motion?.mapping?.explicit || reactionFrame.explicit;
     const mapping=adjacent && matchesDepiction?motion.mapping:undefined;
-    const chronological=adjacent?(reverse?carriedMoleculePairs(frame,renderedFrame):
-      carriedMoleculePairs(renderedFrame,frame)):[];
-    const carried=reverse?chronological.map(([left,right])=>[right,left]):chronological;
+    const [earlier,later]=reverse?[frame,renderedFrame]:[renderedFrame,frame];
+    const pairs=adjacent?[...carriedMoleculePairs(earlier,later),...groupPairs(earlier,later)]:[];
+    const carried=reverse?pairs.map(([a,b,left,right])=>[b,a,right,left]):pairs;
     clearAnimations();
     stage.replaceChildren(slide);
     renderedKey=drawings.some(drawing=>drawing?.error)?undefined:key;
     renderedFrame=frame;
     if (outgoing) {
+      const targetHeight=animate?stage.getBoundingClientRect().height:0;
       outgoing.inert=true;
       outgoing.setAttribute('aria-hidden','true');
       stage.prepend(outgoing);
@@ -145,7 +155,16 @@ export function createMoleculeTracker(panel,{escape,reduceMotion,onStep}) {
       ]:[{opacity:0},{opacity:1}],fade);
       animations=[old,incoming];
       if (morph) animations.push(morph);
-      old.onfinish=()=>outgoing.remove();
+      // Fit the controls to split/merge frames without snapping them past the
+      // pointer. Measure both slides before the canvas starts moving.
+      const resize=height!==targetHeight && stage.animate(
+        [{height:height+'px'},{height:targetHeight+'px'}],
+        {duration:fade.duration,easing:'ease-in-out',fill:'forwards'});
+      if (resize) animations.push(resize);
+      old.onfinish=()=>{
+        outgoing.remove();
+        if (resize) resize.cancel();
+      };
     } else {
       if (!poses.has(frame)) poses.set(frame,null);
       poseMolecules(slide,poses.get(frame));
@@ -159,6 +178,7 @@ export function createMoleculeTracker(panel,{escape,reduceMotion,onStep}) {
     query('#tracker-position').textContent=index
       ? (before?'Before step ':'Step ')+ordinal+' of '+total
       : 'Start · '+total+(total===1?' step':' steps');
+    query('#tracker-reaction').textContent=frame.title;
     const meter=query('#tracker-meter');
     const completed=before?ordinal-1:ordinal, maximum=total || 1;
     meter.setAttribute('aria-valuemax',maximum);
@@ -168,7 +188,8 @@ export function createMoleculeTracker(panel,{escape,reduceMotion,onStep}) {
     query('[data-tracker="forward"]').disabled=index===frames.length-1;
     const mapping=atomMapping(frame);
     query('#tracker-bond-only').hidden=!(mapping?.bondOnly || frame.bondOnly);
-    const details=mapping?.after || frame.beforeDetails || (motion?.reverse?motion.mapping?.before:null);
+    // The settled view must agree when arriving via Back or Forward.
+    const details=mapping?.after || frame.beforeDetails;
     void drawMolecules(frame,details,motion);
   }
 

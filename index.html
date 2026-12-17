@@ -11,10 +11,12 @@
 </head>
 <body>
   <main id="atlas">
-    <svg id="map" aria-label="Metabolic map of a human hepatocyte" tabindex="0">
-      <desc>Explore the metabolic network of the selected cell. Use the arrow keys to pan, plus and minus to zoom, and zero to fit.</desc>
-      <g id="world"></g>
-    </svg>
+    <div id="map-plane">
+      <svg id="map" aria-label="Metabolic map of a human hepatocyte" tabindex="0">
+        <desc>Explore the metabolic network of the selected cell. Use the arrow keys to pan, plus and minus to zoom, and zero to fit.</desc>
+        <g id="world"></g>
+      </svg>
+    </div>
     <div id="navigation">
       <aside id="sidebar" class="material" aria-label="Map sidebar">
         <header class="sidebar-header">

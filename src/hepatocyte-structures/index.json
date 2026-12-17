@@ -907,9 +907,10 @@
   },
   "oleoylcoa": {
     "chebi": "CHEBI:57387",
-    "width": 501,
-    "height": 53,
-    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+    "width": 440,
+    "height": 119,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown.",
+    "tracker": "oleoylcoa"
   },
   "omp": {
     "chebi": "CHEBI:57538",
@@ -1905,5 +1906,348 @@
     "width": 135,
     "height": 59,
     "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown."
+  },
+  "air": {
+    "model": "air",
+    "width": 227,
+    "height": 125,
+    "description": "",
+    "tracker": "air"
+  },
+  "c10cis4": {
+    "chebi": "CHEBI:233838",
+    "width": 222,
+    "height": 103,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown.",
+    "tracker": "c10cis4"
+  },
+  "c10dien": {
+    "chebi": "CHEBI:137593",
+    "width": 222,
+    "height": 103,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown.",
+    "tracker": "c10dien"
+  },
+  "c10trans3": {
+    "chebi": "CHEBI:84793",
+    "width": 276,
+    "height": 66,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown.",
+    "tracker": "c10trans3"
+  },
+  "c12cis3": {
+    "chebi": "CHEBI:58543",
+    "width": 328,
+    "height": 79,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown.",
+    "tracker": "c12cis3"
+  },
+  "c12trans26": {
+    "chebi": "CHEBI:233835",
+    "width": 262,
+    "height": 108,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown.",
+    "tracker": "c12trans26"
+  },
+  "c12unsat12": {
+    "chebi": "CHEBI:78550",
+    "width": 256,
+    "height": 113,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown.",
+    "tracker": "c12unsat12"
+  },
+  "c14unsat12": {
+    "chebi": "CHEBI:233789",
+    "width": 270,
+    "height": 145,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown.",
+    "tracker": "c14unsat12"
+  },
+  "c14unsat9": {
+    "chebi": "CHEBI:84650",
+    "width": 363,
+    "height": 101,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown.",
+    "tracker": "c14unsat9"
+  },
+  "c16unsat12": {
+    "chebi": "CHEBI:233825",
+    "width": 294,
+    "height": 169,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown.",
+    "tracker": "c16unsat12"
+  },
+  "c16unsat9": {
+    "chebi": "CHEBI:87698",
+    "width": 401,
+    "height": 113,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown.",
+    "tracker": "c16unsat9"
+  },
+  "cdpdag16": {
+    "chebi": "CHEBI:77190",
+    "width": 381,
+    "height": 214,
+    "description": "Shown in the verified ChEBI protonation state. C₁₅H₃₁ abbreviates each saturated palmitoyl chain beyond its carbonyl.",
+    "tracker": "cdpdag16"
+  },
+  "cl16": {
+    "model": "cl16",
+    "width": 431,
+    "height": 209,
+    "description": "C₁₅H₃₁ abbreviates each saturated palmitoyl chain beyond its carbonyl.",
+    "tracker": "cl16"
+  },
+  "dag.d": {
+    "chebi": "CHEBI:77619",
+    "width": 251,
+    "height": 81,
+    "description": "1,3-Dipalmitoylglycerol example. C₁₅H₃₁ abbreviates each saturated palmitoyl chain beyond its carbonyl.",
+    "tracker": "example:dag13"
+  },
+  "faa": {
+    "chebi": "CHEBI:18034",
+    "width": 237,
+    "height": 74,
+    "description": "Shown in the verified ChEBI protonation state. ",
+    "tracker": "faa"
+  },
+  "gsh": {
+    "chebi": "CHEBI:57925",
+    "width": 316,
+    "height": 96,
+    "description": "",
+    "tracker": "gsh"
+  },
+  "gssg": {
+    "chebi": "CHEBI:58297",
+    "width": 371,
+    "height": 295,
+    "description": "",
+    "tracker": "gssg"
+  },
+  "linC12Hydroxyacyl": {
+    "chebi": "CHEBI:233836",
+    "width": 262,
+    "height": 108,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown.",
+    "tracker": "linC12Hydroxyacyl"
+  },
+  "linC12Ketoacyl": {
+    "chebi": "CHEBI:233837",
+    "width": 262,
+    "height": 108,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown.",
+    "tracker": "linC12Ketoacyl"
+  },
+  "linC14Enoyl": {
+    "chebi": "CHEBI:233827",
+    "width": 270,
+    "height": 145,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown.",
+    "tracker": "linC14Enoyl"
+  },
+  "linC14Hydroxyacyl": {
+    "model": "linC14Hydroxyacyl",
+    "width": 271,
+    "height": 142,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown.",
+    "tracker": "linC14Hydroxyacyl"
+  },
+  "linC14Ketoacyl": {
+    "model": "linC14Ketoacyl",
+    "width": 271,
+    "height": 142,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown.",
+    "tracker": "linC14Ketoacyl"
+  },
+  "linC16Enoyl": {
+    "chebi": "CHEBI:233785",
+    "width": 294,
+    "height": 169,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown.",
+    "tracker": "linC16Enoyl"
+  },
+  "linC16Hydroxyacyl": {
+    "chebi": "CHEBI:233826",
+    "width": 295,
+    "height": 167,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown.",
+    "tracker": "linC16Hydroxyacyl"
+  },
+  "linC16Ketoacyl": {
+    "chebi": "CHEBI:233788",
+    "width": 295,
+    "height": 167,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown.",
+    "tracker": "linC16Ketoacyl"
+  },
+  "linC18Enoyl": {
+    "chebi": "CHEBI:77558",
+    "width": 326,
+    "height": 179,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown.",
+    "tracker": "linC18Enoyl"
+  },
+  "linC18Hydroxyacyl": {
+    "chebi": "CHEBI:233824",
+    "width": 326,
+    "height": 178,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown.",
+    "tracker": "linC18Hydroxyacyl"
+  },
+  "linC18Ketoacyl": {
+    "chebi": "CHEBI:74013",
+    "width": 326,
+    "height": 178,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown.",
+    "tracker": "linC18Ketoacyl"
+  },
+  "linoleate": {
+    "chebi": "CHEBI:30245",
+    "width": 284,
+    "height": 179,
+    "description": "",
+    "tracker": "linoleate"
+  },
+  "linoleoyl": {
+    "chebi": "CHEBI:57383",
+    "width": 326,
+    "height": 179,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown.",
+    "tracker": "linoleoyl"
+  },
+  "linoleoylCar": {
+    "chebi": "CHEBI:84098",
+    "width": 333,
+    "height": 182,
+    "description": "Carn abbreviates L-carnitine. Its acyl ester bond is shown.",
+    "tracker": "linoleoylCar"
+  },
+  "maa": {
+    "chebi": "CHEBI:17105",
+    "width": 221,
+    "height": 67,
+    "description": "Shown in the verified ChEBI protonation state. ",
+    "tracker": "maa"
+  },
+  "mag": {
+    "chebi": "CHEBI:64757",
+    "width": 191,
+    "height": 69,
+    "description": "3-Palmitoyl-sn-glycerol example. C₁₅H₃₁ abbreviates each saturated palmitoyl chain beyond its carbonyl.",
+    "tracker": "example:mag3"
+  },
+  "oleC14Enoyl": {
+    "chebi": "CHEBI:87701",
+    "width": 363,
+    "height": 101,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown.",
+    "tracker": "oleC14Enoyl"
+  },
+  "oleC14Hydroxyacyl": {
+    "chebi": "CHEBI:87705",
+    "width": 363,
+    "height": 103,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown.",
+    "tracker": "oleC14Hydroxyacyl"
+  },
+  "oleC14Ketoacyl": {
+    "chebi": "CHEBI:87707",
+    "width": 363,
+    "height": 103,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown.",
+    "tracker": "oleC14Ketoacyl"
+  },
+  "oleC16Enoyl": {
+    "chebi": "CHEBI:87717",
+    "width": 401,
+    "height": 113,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown.",
+    "tracker": "oleC16Enoyl"
+  },
+  "oleC16Hydroxyacyl": {
+    "chebi": "CHEBI:87718",
+    "width": 401,
+    "height": 114,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown.",
+    "tracker": "oleC16Hydroxyacyl"
+  },
+  "oleC16Ketoacyl": {
+    "chebi": "CHEBI:87719",
+    "width": 401,
+    "height": 114,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown.",
+    "tracker": "oleC16Ketoacyl"
+  },
+  "oleC18Enoyl": {
+    "chebi": "CHEBI:77553",
+    "width": 440,
+    "height": 119,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown.",
+    "tracker": "oleC18Enoyl"
+  },
+  "oleC18Hydroxyacyl": {
+    "chebi": "CHEBI:87687",
+    "width": 441,
+    "height": 120,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown.",
+    "tracker": "oleC18Hydroxyacyl"
+  },
+  "oleC18Ketoacyl": {
+    "chebi": "CHEBI:87695",
+    "width": 441,
+    "height": 120,
+    "description": "CoA abbreviates the carrier beyond sulfur. The thioester bond is shown.",
+    "tracker": "oleC18Ketoacyl"
+  },
+  "oleate": {
+    "chebi": "CHEBI:30823",
+    "width": 400,
+    "height": 119,
+    "description": "",
+    "tracker": "oleate"
+  },
+  "oleoylCar": {
+    "chebi": "CHEBI:84651",
+    "width": 446,
+    "height": 119,
+    "description": "Carn abbreviates L-carnitine. Its acyl ester bond is shown.",
+    "tracker": "oleoylCar"
+  },
+  "pgp16": {
+    "model": "pgp16",
+    "width": 338,
+    "height": 167,
+    "description": "C₁₅H₃₁ abbreviates each saturated palmitoyl chain beyond its carbonyl.",
+    "tracker": "pgp16"
+  },
+  "ppi": {
+    "chebi": "CHEBI:33019",
+    "width": 117,
+    "height": 59,
+    "description": "",
+    "tracker": "ppi"
+  },
+  "pram": {
+    "model": "pram",
+    "width": 200,
+    "height": 108,
+    "description": "",
+    "tracker": "pram"
+  },
+  "sulfite": {
+    "chebi": "CHEBI:17359",
+    "width": 55,
+    "height": 59,
+    "description": "",
+    "tracker": "sulfite"
+  },
+  "bh2.c": {
+    "chebi": "CHEBI:43120",
+    "width": 226,
+    "height": 112,
+    "description": "(6R)-L-erythro-6,7-dihydrobiopterin.",
+    "tracker": "bh2.c"
   }
 }
