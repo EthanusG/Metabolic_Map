@@ -70,6 +70,7 @@
   --layout-motion:330ms;
   --ease:cubic-bezier(.24,.76,.23,1);
   --map-margin:20px;
+  --control-gap:10px;
   --rail-width:218px;
   --compact-width:62px;
   --sidebar-width:var(--rail-width);
@@ -364,7 +365,7 @@ button.icon:not(:disabled):active { transform:scale(.96); }
 #legend [data-icon] { display:grid; place-items:center; flex:none; width:15px; height:15px; }
 .right-controls {
   position:absolute; z-index:3; top:var(--map-margin); right:var(--map-margin);
-  display:grid; justify-items:center; gap:10px;
+  display:grid; justify-items:center; gap:var(--control-gap);
 }
 .right-controls svg { width:20px; height:20px; }
 .control-rail { display:grid; border-radius:13px; overflow:hidden; }
@@ -869,13 +870,16 @@ button.icon:not(:disabled):active { transform:scale(.96); }
 }
 @media (max-width:760px), (orientation:portrait) {
   :root { --map-margin:12px; --panel-gutter:15px; }
-  #atlas { --sheet-height:118px; --sheet-handle-height:26px; }
-  #navigation { inset:auto 0 0; width:100%; height:0; z-index:4; }
+  #navigation { --sheet-handle-height:26px; inset:auto 0 0; width:100%; height:118px; z-index:4; transition:none; }
+  #navigation.sheet-moving { will-change:transform; -webkit-user-select:none; user-select:none; }
+  #navigation.sheet-moving :is(.panel-content,.sidebar-scroll)::after {
+    content:""; display:block; height:var(--sheet-tail,0);
+  }
   #sidebar,#detail-pane {
     inset:auto 0 0; width:auto; border:0;
-    height:var(--sheet-height); padding-top:var(--sheet-handle-height);
+    height:100%; padding-top:var(--sheet-handle-height);
     border-radius:20px 20px 0 0; box-shadow:var(--shadow);
-    transition:height var(--layout-motion) var(--ease),transform var(--layout-motion) var(--ease),
+    transition:transform var(--layout-motion) var(--ease),
       opacity var(--layout-motion),visibility var(--layout-motion);
   }
   #sidebar { transform:translateY(0); opacity:1; border-block-start:1px solid var(--pane-divider); }
@@ -883,10 +887,9 @@ button.icon:not(:disabled):active { transform:scale(.96); }
   .pane-open #sidebar { transform:translateY(100%); opacity:0; visibility:hidden; }
   .pane-open #detail-pane { transform:translateY(0); }
   #sheet-handle {
-    position:absolute; z-index:3; left:50%; bottom:calc(var(--sheet-height) - var(--sheet-handle-height));
+    position:absolute; z-index:3; left:50%; top:0;
     transform:translateX(-50%); display:grid; place-items:center; width:84px; height:var(--sheet-handle-height);
-    border-radius:9px; touch-action:none; user-select:none; cursor:ns-resize;
-    transition:bottom var(--layout-motion) var(--ease);
+    border-radius:9px; touch-action:none; -webkit-user-select:none; user-select:none; cursor:ns-resize;
   }
   #sheet-handle::before {
     content:""; width:38px; height:5px; border-radius:4px; background:light-dark(#8b9199,#a1a7af);
@@ -901,23 +904,33 @@ button.icon:not(:disabled):active { transform:scale(.96); }
   .panel-content { padding:17px var(--panel-gutter) 16px; }
   .pane-header { padding-top:4px; }
   #search-fields { padding-top:5px; }
-  .map-controls,.popover.key-popover {
-    bottom:calc(var(--sheet-height) + var(--map-margin));
+  /* Fold the two rails into one row before the rising zoom buttons
+     touch Fit. Keep the cell picker in the upper right. */
+  .right-controls.control-strip,.right-controls.control-strip .control-rail[role="group"] {
+    display:flex; flex-direction:row-reverse;
   }
-  .map-controls { transition:bottom var(--layout-motion) var(--ease); }
-  .popover.key-popover { left:var(--map-margin); max-height:calc(100% - var(--sheet-height) - 2 * var(--map-margin)); }
-  #atlas[data-sheet-stop="2"] :is(.right-controls,.map-controls) { display:none; }
+  .map-controls.control-strip {
+    display:flex; top:var(--map-margin); bottom:auto;
+    right:calc(var(--map-margin) + 3 * var(--map-button) + 2 * var(--control-gap));
+  }
+  .right-controls.control-strip ~ .popover.context-popover {
+    top:calc(var(--map-margin) + var(--map-button) + var(--control-gap)); right:var(--map-margin);
+  }
+  .popover.key-popover {
+    bottom:calc(var(--sheet-height) + var(--map-margin));
+    left:var(--map-margin); max-height:calc(100% - var(--sheet-height) - 2 * var(--map-margin));
+  }
   #atlas[data-sheet-stop="2"] .popover.key-popover {
     bottom:calc(44px + var(--map-margin)); max-height:calc(var(--sheet-height) - 72px);
   }
-  #atlas[data-sheet-stop="0"]:not(.sheet-dragging) :is(.sidebar-section,.sidebar-footer,#pane-eyebrow,.pane-button,#search-fields,.panel-content) {
+  #atlas[data-sheet-stop="0"] #navigation:not(.sheet-moving) :is(.sidebar-section,.sidebar-footer,#pane-eyebrow,.pane-button,#search-fields,.panel-content) {
     display:none;
   }
-  #atlas[data-sheet-stop="0"]:not(.sheet-dragging) .pane-header { grid-template-columns:minmax(0,1fr); grid-template-areas:"heading"; }
-  #atlas[data-sheet-stop="0"]:not(.sheet-dragging) #pane-title {
+  #atlas[data-sheet-stop="0"] #navigation:not(.sheet-moving) .pane-header { grid-template-columns:minmax(0,1fr); grid-template-areas:"heading"; }
+  #atlas[data-sheet-stop="0"] #navigation:not(.sheet-moving) #pane-title {
     display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; font-size:20px;
   }
-  .sheet-dragging :is(#sidebar,#detail-pane,#sheet-handle,.map-controls,.key-popover) { transition:none; }
+  #navigation.sheet-moving :is(#sidebar,#detail-pane) { transition:none; }
 }
 @media (max-width:400px) {
   .region:not(.ims-region) .landmark-label,.pathway-title .landmark-label { letter-spacing:.12em; }
@@ -1068,6 +1081,7 @@ button.icon:not(:disabled):active { transform:scale(.96); }
 #map.whole-cell .geography .area-name {
   --location-font-size:13px;
   --location-letter-spacing:.07em;
+  opacity:calc(var(--location-detail,1) * var(--pathway-reveal,1));
 }
 #map.whole-cell .geography .area-name.matrix { --location-font-size:14px; --location-letter-spacing:.04em; }
 #map.whole-cell .geography [data-structure="peroxisome"] { --location-letter-spacing:.032em; }
@@ -1078,9 +1092,13 @@ button.icon:not(:disabled):active { transform:scale(.96); }
 #map.whole-cell .geography .area-name .landmark-label {
   stroke-width:3.75px;
   font-weight:690;
+  font-optical-sizing:none;
 }
 #map.whole-cell .geography .pool-label .landmark-label {
   fill:var(--map-label); letter-spacing:0; font-weight:600;
+}
+#map.whole-cell .geography .pool-label .landmark-label:not(.abbreviated) {
+  font-size:61px; font-weight:620; stroke-width:calc(3px * 61 / 11);
 }
 #map.whole-cell .geography .landmark-label.abbreviated {
   font-size:10px; letter-spacing:-.01em;
@@ -1094,9 +1112,6 @@ button.icon:not(:disabled):active { transform:scale(.96); }
 #map.whole-cell .named-at-fit:is(.search-match,.selected,.tracker-position,:focus-visible) .pool-label {
   display:none;
 }
-#map.whole-cell.show-location-labels .metabolite:is(.search-match,.selected,.tracker-position,:focus-visible) .node-name {
-  font-size:calc(10.5 * var(--screen-unit,1px));
-}
 #map.whole-cell.show-location-labels .named-at-fit:not(.search-match,.selected,.tracker-position,:focus-visible):has(.pool-label:not(.label-below-zoom)) .node-name {
   visibility:hidden;
 }
@@ -1104,11 +1119,21 @@ button.icon:not(:disabled):active { transform:scale(.96); }
    the smaller district name as soon as the station layer is visible. */
 #map.whole-cell.show-location-labels.show-major-detail .named-at-fit .node-name { opacity:1; }
 #map.whole-cell .enzyme-label { font-size:min(13px,calc(15 * var(--screen-unit,1px))); }
+#map.whole-cell .enzyme-caption.selected { transform:scale(var(--selected-enzyme-scale,1)); }
+#map.whole-cell .enzyme-caption.selected .enzyme-label,
+.motion-captions .emphasis .selected .enzyme-label {
+  fill:var(--map-label); stroke:var(--map-halo);
+}
 #map.whole-cell .geography > [data-compartment="erGlucose"] { stroke:none; }
 #map.whole-cell.show-node-detail .geography > :is(.outer-membrane,.inner-membrane,.peroxisome,.lysosome) {
   stroke-width:2.5px;
 }
-#map.whole-cell .geography .label-below-zoom { display:none; }
+/* Shape station names at authored size. Otherwise Safari changes their
+   optical width when handing off between the moving and settled map. */
+#map.whole-cell :is(.node-name,.pool-label text) {
+  text-rendering:geometricPrecision;
+  font-kerning:none;
+}
 #map.whole-cell .node-halo.hub { r:calc(var(--hub-radius,9.2px) + 5px); }
 #map.whole-cell .node-dot.hub { r:var(--hub-radius,9.2px); }
 #map.whole-cell .node-name { stroke-width:max(3px,.19em); }
@@ -1118,4 +1143,10 @@ button.icon:not(:disabled):active { transform:scale(.96); }
 #map.whole-cell .major .node-name {
   --label-size-cap:61px;
   --label-screen-size:calc(11 * var(--screen-unit,1px));
+}
+#map.whole-cell .major:is(.selected,.search-match,.tracker-position,:focus-visible) .node-name {
+  --label-size-cap:var(--label-screen-size);
+}
+#map.whole-cell .metabolite:not(.major):is(.selected,.search-match,.tracker-position,:focus-visible) .node-name {
+  font-size:max(var(--minor-metabolite-font-size),calc(10.5 * var(--screen-unit,1px)));
 }

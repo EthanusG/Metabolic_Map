@@ -6,13 +6,15 @@ import {captionSize,minorMetaboliteFontSize} from './hepatocyte-labels.mjs';
 const style=el=>getComputedStyle(el);
 const emphasized=el=>el.classList.contains('selected') || el.classList.contains('search-match');
 
-function lettering(text) {
+function lettering({textNode:text,widths}) {
   const s=style(text);
   return {
     ink:s.fill,halo:s.stroke,weight:parseFloat(s.strokeWidth),
-    font:s.fontWeight+' '+s.fontSize+' '+s.fontFamily,spacing:s.letterSpacing,
+    font:s.fontWeight+' '+s.fontSize+' '+s.fontFamily,
+    // Canvas ignores "normal" and would retain the previous title's tracking.
+    spacing:s.letterSpacing==='normal'?'0px':s.letterSpacing,
     align:text.getAttribute('text-anchor'),
-    lines:Array.from(text.children,t=>[t.textContent,+t.getAttribute('x'),+t.getAttribute('y')]),
+    lines:Array.from(text.children,(t,i)=>({text:t.textContent,x:+t.getAttribute('x'),y:+t.getAttribute('y'),width:widths[i]})),
   };
 }
 
@@ -31,7 +33,7 @@ function prepare(map,{labels,stations,lanes}) {
   });
   const titles=labels.map(item=>({
     item,station:item.group.closest('.metabolite'),
-    full:lettering(item.textNode),compact:item.compact && lettering(item.compact),
+    full:lettering(item),compact:item.short && lettering(item.short),
   }));
   const stationTitles=new Map(titles.filter(t=>t.station).map(t=>[t.item.landmark.station,t.item]));
   const marks=stations.map(({el,node,key})=>{
@@ -93,6 +95,7 @@ function compile(scene,cache,level,tier,early=false) {
 // Read the actual signed SVG lanes, including ones parked offscreen.
 function readSelection(map,scene,cache) {
   const tracking=map.closest('[data-tracking]');
+  cache.visibleTitles=cache.titles.filter(({item})=>!item.landmark.selectionOnly || item.group.classList.contains('on-route'));
   cache.traces=new Map();
   for (const {lane} of cache.roads) {
     const halo=lane.paths[1];
@@ -122,17 +125,24 @@ function readSelection(map,scene,cache) {
 function captionOverlay(canvas,enzymes) {
   const svgNode=tag=>document.createElementNS('http://www.w3.org/2000/svg',tag);
   const picked=new Set(enzymes.filter(item=>emphasized(item.element)));
-  let svg,world,regular,base;
+  let svg,world,regular,base,selected;
   const mounted=new Map();
   function mount(item,parent) {
     const guide=item.element.querySelector('.caption-guide').cloneNode();
     const text=item.element.querySelector('text').cloneNode(true);
     guide.id='moving-'+guide.id;
     text.querySelector('textPath').setAttribute('href','#'+guide.id);
+    if (item.element.classList.contains('selected')) {
+      selected=svgNode('g');
+      selected.setAttribute('class','selected');
+      selected.style.transformOrigin=item.element.style.transformOrigin;
+      parent.append(selected);
+      parent=selected;
+    }
     parent.append(guide,text);
     mounted.set(item,{guide,text});
   }
-  function update({x,y,k},width,height,alpha) {
+  function update({x,y,k},width,height,alpha,enzymeScale) {
     if (!svg) {
       if (!picked.size && !alpha) return;
       svg=svgNode('svg');
@@ -163,7 +173,8 @@ function captionOverlay(canvas,enzymes) {
     }
     // Search can emphasize dozens of text paths across the whole cell.
     // Reuse their rendered glyphs for small zoom changes in the overview.
-    if (!alpha && picked.size) {
+    if (selected) selected.style.transform='scale('+enzymeScale+')';
+    if (!alpha && picked.size && !selected) {
       if (!base || k<base.k*.57 || k>base.k*1.32) {
         if (!base) svg.classList.add('moving-matches');
         base={x,y,k:k*1.15};
@@ -330,6 +341,9 @@ function names(ctx,scene,cache,{x,y,k},width,height,m) {
   ctx.scale(k,k);
   ctx.strokeStyle=cache.halo;
   ctx.letterSpacing='0px';
+  // Match the station SVG. WebKit disables automatic kerning in
+  // geometricPrecision text, but keeps it in canvas text by default.
+  ctx.fontKerning='none';
   for (const {el,node:n,title,dx,dy,detail,district,color,radius} of cache.marks) {
     const px=n.x*k+x,py=n.y*k+y;
     const current=el.classList.contains('tracker-position');
@@ -359,9 +373,7 @@ function names(ctx,scene,cache,{x,y,k},width,height,m) {
     if (current) ctx.strokeStyle=cache.halo;
     const alpha=n.major ? m.major : m.minor;
     if (!named && (!alpha || layer && title && +scene.heading(title,k,m.tier).opacity)) continue;
-    let size=captionSize(n,k);
-    if (named && layer) size=10.5/k;
-    else if (picked && el.classList.contains('selected')) size=Math.max(size,(n.major?11:9)/k);
+    const size=named ? Math.max(captionSize(n,k),(n.major?11:10.5)/k) : captionSize(n,k);
     const offset=Math.max(n.labelOffsetFloor,size);
     ctx.font=cache.font+' '+size+'px '+cache.family;
     ctx.textAlign=n.anchor==='middle'?'center':n.anchor;
@@ -371,12 +383,12 @@ function names(ctx,scene,cache,{x,y,k},width,height,m) {
     word(ctx,k<.43 && n.shortLabel || n.label,n.x+dx*offset,n.y+dy*offset+.35*size);
   }
   ctx.restore();
-  for (const {item,station,full,compact} of cache.titles) {
+  for (const {item,station,full,compact} of cache.visibleTitles) {
     const l=item.landmark;
     if (l.structure ? !+m.areas : station && (!layer || emphasized(station) || station.classList.contains('tracker-position'))) continue;
     const state=scene.heading(item,k,m.tier);
-    const px=(l.x+(state.dx || 0))*k+x,py=(l.y+(state.dy || 0))*k+y;
-    if (!+state.opacity || px< -200 || px>width+200 || py< -40 || py>height+40) continue;
+    const px=(l.x+(state.dx || 0))*k+x,py=l.y*k+y;
+    if (px< -200 || px>width+200 || py< -40 || py>height+40) continue;
     const opacity=item.group.classList.contains('on-route') ? 1 :
       state.opacity*(l.structure ? m.areas : station ? 1 : +(1-m.enzyme).toFixed(3));
     if (!opacity) continue;
@@ -390,9 +402,18 @@ function names(ctx,scene,cache,{x,y,k},width,height,m) {
     ctx.globalAlpha=opacity;
     ctx.save();
     ctx.translate(px,py);
-    const factor=l.structure ? m.areaSize*state.size : station ? m.stationSize : state.size;
+    const factor=state.size*(l.structure ? m.areaSize : station ? m.stationSize : 1);
     if (factor!==1) ctx.scale(factor,factor);
-    for (const [line,dx,dy] of t.lines) word(ctx,line,dx,dy);
+    for (const line of t.lines) {
+      // SVG and Canvas can disagree about tracking at small optical sizes.
+      // Fit each cached line to the measured SVG width around its anchor.
+      line.fit??=line.width/ctx.measureText(line.text).width || 1;
+      ctx.save();
+      ctx.translate(line.x,line.y);
+      ctx.scale(line.fit,1);
+      word(ctx,line.text,0,0);
+      ctx.restore();
+    }
     ctx.restore();
   }
   ctx.globalAlpha=1;
@@ -451,7 +472,7 @@ export function motionLayer(map,scene) {
     branchInk(ctx,cache,scene.branches,view,width,height,ink);
     ctx.setTransform(sx,0,0,sy,0,0);
     names(ctx,scene,cache,view,width,height,ink);
-    captions.update(view,width,height,+ink.enzyme.toFixed(3));
+    captions.update(view,width,height,+ink.enzyme.toFixed(3),ink.enzymeScale);
     canvas.hidden=false;
     return true;
   }

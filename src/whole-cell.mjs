@@ -1,8 +1,8 @@
-import {stationBounds} from './hepatocyte-labels.mjs';
+import {headingX,stationBounds} from './hepatocyte-labels.mjs';
 
 // Fit a selected route to the visible map. The endpoint box alone misses
 // the outside of a loop and the name at the extreme left or right.
-export function routeFrame(geo,trace,bounds,area,padding,max,gutter) {
+export function routeFrame(geo,trace,bounds,area,padding,max,gutter,title) {
   function include(box,x1,y1,x2,y2) {
     box[0]=Math.min(box[0],x1);
     box[1]=Math.min(box[1],y1);
@@ -31,12 +31,17 @@ export function routeFrame(geo,trace,bounds,area,padding,max,gutter) {
   // when a translation alone cannot fit both the names and the controls.
   // Re-evaluate the fixed-size labels if the scale changes.
   let box;
-  for (let pass=0;pass<6;pass++) {
+  for (let pass=0;pass<12;pass++) {
     const margin=5/scale;
     box=[l+32-margin,t+32-margin,r-32+margin,b-32+margin];
     for (const id of trace.stations) {
       const name=stationBounds(geo.nodes[id],scale);
       if (name) include(box,...name);
+    }
+    if (title) {
+      const x=headingX(title,scale,geo.extent),y=title.landmark.y;
+      const {left,top,right,bottom}=title.bounds;
+      include(box,x+left/scale,y+top/scale,x+right/scale,y+bottom/scale);
     }
     const k=Math.min(scale,(w-gutter-10)/(box[2]-box[0]),(h-10)/(box[3]-box[1]));
     if (scale-k<1e-6) break;

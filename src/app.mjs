@@ -3,7 +3,7 @@ import { moleculeItinerary } from './molecule-itinerary.mjs';
 import { pathwayMapSections, projectRoute, stepRoad } from './map-route-layout.mjs';
 import { compartments, pool, reactions, routes, reactionSteps, mappedTerms, equation, useProfile, coreReactions } from './chemistry.mjs';
 import { profile as createProfile } from './network.mjs';
-import { buildMap, carrierGroups, cellPreview, entityBounds, revealFamilies, refreshTransportDashes } from './map.mjs';
+import { buildMap, carrierGroups, cellPreview, entityBounds, revealFamilies, refreshTransportDashes, prioritizeHeading } from './map.mjs';
 import { routeFrame } from './whole-cell.mjs';
 import { createCamera } from './camera.mjs';
 import { createDirections } from './directions.mjs';
@@ -68,7 +68,7 @@ const cleanState=()=>({compact:false,mode:null,query:'',hits:[],selected:null,ro
 const state = cleanState();
 const hasPane = () => Boolean(state.selected || state.route || state.mode);
 const sheetHandle = $('sheet-handle');
-const portraitSheet = createPortraitSheet(atlas,sheetHandle,hasPane,()=>camera.layoutChanged());
+const portraitSheet = createPortraitSheet(atlas,sheetHandle,hasPane,()=>camera.layoutChanged(),reducedMotion);
 const inSearch = () => state.mode==='search' || state.mode==='recent-searches';
 const occupiedWidth = () => parseFloat(getComputedStyle(atlas).getPropertyValue('--sidebar-width'))+
   (hasPane()?pane.offsetWidth:0);
@@ -77,8 +77,9 @@ function visibleArea({width,height}) {
   if (narrow.matches) {
     // While typing in a fully expanded sheet, keep the framing that
     // will be useful again when the sheet returns to its middle stop.
-    const sheetHeight=parseFloat(atlas.style.getPropertyValue('--sheet-height')) || (hasPane()?86:118);
+    const sheetHeight=portraitSheet.height ?? (hasPane()?86:118);
     const bottom=height-Math.min(sheetHeight,height*.42)-9;
+    if (portraitSheet.topInset) return {left:10,right:width-10,top:portraitSheet.topInset,bottom};
     // Short landscape views and compact sheets share a column with the
     // zoom controls. In taller views the cell can fill the screen width.
     const tight=Math.max(0,Math.min(1,(width*.7+287-bottom)/60));
@@ -162,7 +163,7 @@ $('appearance').addEventListener('click',()=>{
   try { localStorage.setItem('atlas-theme',userTheme); } catch {}
 });
 
-function syncNavigation() {
+function syncNavigation(resizing=false) {
   const mobile=narrow.matches;
   const paneOpen=hasPane();
   const railVisible=!mobile || !paneOpen;
@@ -177,14 +178,14 @@ function syncNavigation() {
   pane.inert=!paneOpen;
   pane.setAttribute('aria-hidden',String(!paneOpen));
   sheetHandle.hidden=!mobile;
-  if (mobile) portraitSheet.sync();
-  camera.layoutChanged();
+  portraitSheet.sync();
+  if (!resizing) camera.layoutChanged();
   const browsing=paneOpen && !state.selected && !state.route;
   $('open-search').setAttribute('aria-expanded',String(browsing && inSearch()));
   $('directions').setAttribute('aria-expanded',String(browsing && state.mode==='directions'));
   $('open-recents').setAttribute('aria-expanded',String(browsing && state.mode==='recents'));
   syncRecentSelection();
-  if ((!railVisible && state.popover==='key') || (mobile && atlas.dataset.sheetStop==='2' && state.popover==='context')) showPopover(null);
+  if (!railVisible && state.popover==='key') showPopover(null);
 }
 function showPopover(kind) {
   state.popover = kind;
@@ -764,6 +765,8 @@ function updateMap() {
   // Chain-specific steps share one drawn cycle. Keep the full IDs in
   // equations, recents and directions, resolving only the visual highlight.
   const displayed=id=>profile.geography.representatives?.[id] || id;
+  const selectedEnzyme=profile.geography.composition && selected?.type==='reaction'
+    ? 'enzyme:'+displayed(selected.reaction) : null;
   const trace=computed?.display || routeView(routes[state.route],frame?-1:state.routeSection);
   const annotations=new Set(trace?.details);
   const localEnds=new Set(frame?.local || trace?.local);
@@ -795,7 +798,7 @@ function updateMap() {
   for (const r of records) {
     if (!r.el) continue;
     r.el.classList.toggle('search-match',hitIds.has(r.id));
-    r.el.classList.toggle('selected',state.selected===r.id || selectedStations.has(r.id));
+    r.el.classList.toggle('selected',state.selected===r.id || selectedStations.has(r.id) || selectedEnzyme===r.id);
     r.selectBranch?.(state.selected===r.id);
     r.el.classList.toggle('tracker-position',position.has(r.id));
     const selectedPathway=!selected && r.type==='pathway' && r.route===state.route;
@@ -821,7 +824,10 @@ function updateMap() {
       r.halo.classList.toggle('selected',!annotations.has(selected?.reaction) && displayed(selected?.reaction)===r.reaction);
     }
   }
-  if (profile.geography.composition) refreshTransportDashes();
+  if (profile.geography.composition) {
+    prioritizeHeading(!selected && state.route ? byId.get('pathway:'+state.route)?.heading : undefined);
+    refreshTransportDashes();
+  }
 }
 function focus(records, padding = 40, max = 1.25, trace) {
   records=records.flatMap(r=>r?.stations?.length ? r.stations.map(id=>byId.get('node:'+id)) : [r]).filter(r=>r?.point);
@@ -831,8 +837,9 @@ function focus(records, padding = 40, max = 1.25, trace) {
   if (trace && profile.geography.composition) {
     const area=visibleArea(camera.viewport());
     const control=$('fit').getBoundingClientRect();
-    const gutter=control.width ? Math.max(0,area.right-control.left) : 0;
-    const frame=routeFrame(profile.geography,trace,bounds,area,padding,max,gutter);
+    const gutter=control.width && !(narrow.matches && portraitSheet.topInset) ? Math.max(0,area.right-control.left) : 0;
+    const title=state.route && byId.get('pathway:'+state.route)?.heading;
+    const frame=routeFrame(profile.geography,trace,bounds,area,padding,max,gutter,title);
     camera.fit(frame.bounds,{padding,max:frame.scale});
     return;
   }
@@ -869,7 +876,7 @@ function switchProfile(id) {
   else camera.fit(extent,{duration:0,padding:fitPadding()});
   try { localStorage.setItem('atlas-cell',id); } catch {}
   announce(profile.name);
-  (narrow.matches && atlas.dataset.sheetStop==='2'?$('sheet-handle'):$('context')).focus({preventScroll:true});
+  $('context').focus({preventScroll:true});
 }
 function select(id, frame) {
   const record=byId.get(id);
@@ -1133,16 +1140,16 @@ document.addEventListener('keydown',e=>{
   };
   if (Object.hasOwn(keys,e.key) && (!e.key.startsWith('Arrow') || !e.target.closest('#navigation'))) { e.preventDefault(); keys[e.key](); }
 });
-let lastSize = camera.viewport();
+let portraitLayout=narrow.matches;
 const resize = new ResizeObserver(()=>{
-  const next = camera.viewport();
-  if (next.width===lastSize.width && next.height===lastSize.height) return;
-  lastSize=next;
-  if (narrow.matches) portraitSheet.sync();
-  if (tracker.current()) trackStep(tracker.current());
-  else camera.fit(extent,{duration:0,padding:fitPadding()});
+  // Update the navigation and the camera in one pass. A separate media
+  // query callback would overwrite the old center before we can use it.
+  if (portraitLayout!==narrow.matches) {
+    portraitLayout=narrow.matches;
+    syncNavigation(true);
+  } else if (portraitLayout) portraitSheet.sync();
+  camera.resize();
 });
-narrow.addEventListener('change',syncNavigation);
 drawRecentPreview();
 syncNavigation();
 drawPanel(false);

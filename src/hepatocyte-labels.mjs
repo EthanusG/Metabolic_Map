@@ -31,6 +31,40 @@ const small={glu:'Glu',gln:'Gln',asp:'Asp',ser:'Ser',gly:'Gly',akg:'α-KG',ala:'
   f6p:'Fructose 6-P',gap:'GAP',pyr:'Pyruvate',rib1p:'Ribose 1-P',ammonium:'NH₄⁺',fum:'Fumarate'};
 const badges=new Set('atp adp amp gtp gdp nad nadh nadp nadph fad fadh2'.split(' '));
 
+// Short map captions for selections whose complete itinerary names
+// include variants, products or explanations already in Directions.
+const routeCaptions={
+  unsaturatedMono:'Oleate β-oxidation',unsaturatedPoly:'Linoleate β-oxidation',
+  prolineOxidation:'Proline degradation',oddEntry:'Odd-chain acyl import',
+  oddBeta:'C₁₇ β-oxidation',oddBeta15:'C₁₅ β-oxidation',
+  peroxisomalProducts:'Peroxisomal product recovery',
+  phosphatidylethanolamine:'PE synthesis via CDP-ethanolamine',
+  phosphatidylserine:'PS and mitochondrial PE synthesis',
+  phosphatidylserineFromPE:'PS synthesis from PE',cardiolipin:'PG and cardiolipin synthesis',
+  aspartateShunt:'Aspartate–|argininosuccinate|shunt',
+  nitrogenDisposal:'Nitrogen disposal via urea',glycerolEntry:'Glycerol uptake and utilization',
+  liverAlanine:'Alanine transamination',gluconeogenesisMalate:'Gluconeogenesis via malate',
+  guanineNucleotide:'Guanine nucleotide synthesis',pyrimidinePhosphorylation:'Pyrimidine phosphorylation',
+  nucleotideReduction:'Ribonucleotide reduction',taurineBile:'Taurine supply to bile',
+  pterinTurnover:'Phenylalanine hydroxylation and BH₄ recycling',
+  palmitateOxidation:'Palmitate uptake and β-oxidation',
+};
+export function routeCaption(id,name) {
+  const caption=(routeCaptions[id] || name).replace(/[a-z]/g,c=>c.toUpperCase());
+  if (caption.includes('|')) return caption;
+  const lines=[];
+  for (const word of caption.split(' ')) {
+    if (!lines.length || lines.at(-1).length+word.length>=20) lines.push(word);
+    else lines[lines.length-1]+=' '+word;
+  }
+  return lines.join('|');
+}
+
+// Use the same continuous edge constraint for framing and drawing.
+export function headingX({landmark:{x},bounds},k,extent) {
+  return Math.max(extent[0]-bounds.left/k,Math.min(x,extent[2]-bounds.right/k));
+}
+
 function index() {
   const cells=new Map();
   function visit(x,y,w,h,add,owner) {
@@ -133,7 +167,7 @@ export function overviewClearance(geo) {
   // A search or itinerary can open an individual family early. Store
   // just its conflicting headings, so a selection never remeasures type.
   return item=>{
-    const {x,y,expandedY,minimumZoom,station}=item.landmark;
+    const {x,y,minimumZoom,station}=item.landmark;
     const limit=station ? .145 : .79;
     item.min=minimumZoom || 0;
     const base=layers.get(undefined).points;
@@ -141,10 +175,7 @@ export function overviewClearance(geo) {
     item.conflicts=[];
     for (const [key,{points}] of layers) {
       if (!key) continue;
-      let k=scaleFor(points,x,y,item.bounds,limit);
-      if (expandedY && key==='unsaturated') {
-        k=Math.max(scaleFor(points,x,expandedY,item.bounds,limit),scaleFor(base,x,expandedY,item.bounds,limit));
-      }
+      const k=scaleFor(points,x,y,item.bounds,limit);
       if (k>item.min) item.conflicts.push([key,k]);
     }
   };
@@ -178,14 +209,13 @@ function fitCellNames(geo,visit,width) {
   // vertical lane can interrupt the same line at every magnification.
   const frames=[.14,.19,.21,.245,.32,.43,.8].map(k=>({k,labels:index()}));
   const lines=index();
-  for (const {route,text,x,y,expandedY,align,minimumZoom} of geo.landmarks) {
+  for (const {route,text,x,y,align,minimumZoom} of geo.landmarks) {
     if (!route) continue;
     const rows=text.split('|');
     const w=Math.max(...rows.map(line=>width(line,11,720)+line.length*1.35));
     for (const {k,labels} of frames) if (k<.79 && k>=minimumZoom) {
-      const anchorY=expandedY ?? y;
       const dx=align==='start'?1:align==='end'?-1:0;
-      labels(x+dx*w/(2*k),anchorY,(w+5)/k,(rows.length*11.5+4)/k,500);
+      labels(x+dx*w/(2*k),y,(w+5)/k,(rows.length*11.5+4)/k,500);
     }
   }
   const byName=[];
@@ -303,7 +333,7 @@ function intermediateFrames(geo,scales,width) {
       const lines=h.text.split('|');
       const w=(Math.max(...lines.map(l=>width(l,11,720)+l.length*.8))+4)/k;
       const dx=h.align==='start' ? w/2 : h.align==='end' ? -w/2 : 0;
-      boxes(h.x+dx,h.expandedY??h.y,w,lines.length*12/k,1);
+      boxes(h.x+dx,h.y,w,lines.length*12/k,1);
     }
     return {k,boxes,scale:Math.max(1,10.5/(k*minorMetaboliteFontSize))};
   });

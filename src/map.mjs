@@ -3,9 +3,10 @@ import { coordinates, sideArrow, sidePassage, transportPattern } from './whole-c
 import { mapRouteLayout } from './map-route-layout.mjs';
 import { crossingCuts } from './road-crossings.mjs';
 import { chemicals, pool, reactions, routes, compartments, mappedTerms } from './chemistry.mjs';
-import { minorMetaboliteFontSize, minorMetaboliteScreenSize, overviewClearance, laneOffset, placeParticipants, participantBands } from './hepatocyte-labels.mjs';
+import { minorMetaboliteFontSize, minorMetaboliteScreenSize, overviewClearance, laneOffset, placeParticipants, participantBands, headingX, routeCaption } from './hepatocyte-labels.mjs';
 let nodes, streets, landmarks, contours, annotations, geography;
 let labelLevels = [];
+let activeHeading;
 let stationCaptions = [], fullCaptions;
 let detailZoom, overviewZoom=0;
 let overviewLanes = [];
@@ -112,6 +113,27 @@ export function cellPreview({geography:geo,reactions:register}) {
   return thumbnail;
 }
 
+// A Directions entry without a printed heading gets a name only while
+// selected. Attach it to a real step near the middle of its mapped roads.
+function selectionHeading(route,entry) {
+  const points=[];
+  for (const id of new Set(Object.keys(entry.steps).map(key=>geography.representatives[key] || key))) {
+    const road=streets[id];
+    if (!road) continue;
+    const path=geography.measure(road.d);
+    points.push(path.getPointAtLength(path.getTotalLength()/2));
+  }
+  if (!points.length) return;
+  const middle=axis=>{
+    const values=points.map(p=>p[axis]);
+    return (Math.min(...values)+Math.max(...values))/2;
+  };
+  const cx=middle('x'),cy=middle('y');
+  const distance=p=>Math.hypot(p.x-cx,p.y-cy);
+  const {x,y}=points.reduce((a,b)=>distance(a)<distance(b)?a:b);
+  return {route,text:routeCaption(route,entry.name),x,y,kind:'region',priority:Infinity,selectionOnly:true};
+}
+
 function drawGeography(parent) {
   const base = svg('g', {class:'geography'}, parent);
   const plate = Boolean(geography.plateScale);
@@ -145,7 +167,17 @@ function drawGeography(parent) {
   }
   const pathwayLayer=plate?svg('g',{class:'geography'},parent):base;
   const locationLayer = plate ? svg('g',{class:'geography'}) : null;
-  for (const landmark of landmarks) {
+  const titles=[...landmarks];
+  const labeled=new Set(landmarks.map(h=>h.route));
+  if (geography.composition) for (const [route,entry] of Object.entries(routes)) {
+    if (labeled.has(route)) continue;
+    const title=selectionHeading(route,entry);
+    if (title) {
+      titles.push(title);
+      labeled.add(route);
+    }
+  }
+  for (const landmark of titles) {
     const { text, x, y, kind, curve, route, line, leader } = landmark;
     const aliases=[text.replaceAll('|',' '),landmark.aliases,routes[route]?.aliases].filter(Boolean).join(' ');
     const layer = route || !locationLayer ? pathwayLayer : locationLayer;
@@ -170,22 +202,30 @@ function drawGeography(parent) {
       const fixedSize = plate && !kind.includes('ims-region');
       const mounted = plate && landmark.station && landmark.offset;
       const heading = fixedSize && !mounted ? svg('g',{transform:'translate('+x+' '+y+')'},group) : group;
-      const [dx=0] = landmark.offset || [];
+      const station=mounted && nodes[landmark.station];
+      // The wide and detailed names meet at .145× in 61-unit type.
+      // Use its actual em offsets and optical size on both sides of that
+      // boundary. Keep the overview's 11 px nominal height for clearance.
+      const dx=station ? parseFloat(station.dx) : 0;
+      const dy=station ? parseFloat(station.dy) : 0;
+      const anchor=station ? station.anchor : landmark.align || 'middle';
       const leading=route ? 11.5 : landmark.structure==='droplet' ? 12 : landmark.structure ? 13 : 13.8;
+      const baseline=landmark.selectionOnly ? (y<geography.extent[3]/2 ? 20 : -12-(text.split('|').length-1)*leading) : dy*61;
       const textNode = fixedSize
-        ? label(heading,text,dx,0,'landmark-label plate-heading',landmark.align || 'middle',leading)
+        ? label(heading,text,dx*61,baseline,'landmark-label plate-heading',anchor,leading)
         : label(heading,text,x,y,'landmark-label');
       if (fixedSize) {
-        const compact=landmark.compact && label(heading,landmark.compact,dx,0,
-          'landmark-label plate-heading abbreviated',landmark.align || 'middle',10.4);
-        labelLevels.push({group,landmark,textNode,compact});
+        const compact=landmark.compact && label(heading,landmark.compact,dx*11,dy*11,
+          'landmark-label plate-heading abbreviated',anchor,10.4);
+        labelLevels.push({group,landmark,textNode,compact,unit:station ? 11/61 : 1});
       }
-      if (route) register(group,'pathway:'+route,'pathway',routes[route].name,[x,y],{route,aliases});
+      if (route) register(group,'pathway:'+route,'pathway',routes[route].name,[x,y],{
+        route,aliases,heading:fixedSize ? labelLevels.at(-1) : null,
+      });
     }
   }
   // The route catalog also powers Directions, search and history for routes
   // whose names are not printed on the map.
-  const labeled = new Set(landmarks.map(landmark=>landmark.route));
   for (const [route, entry] of Object.entries(routes)) {
     if (labeled.has(route)) continue;
     const first=streets[Object.keys(entry.steps)[0]];
@@ -501,7 +541,9 @@ function reactionCaption(parent, id, content, spine, [fraction, offset]) {
   group.insertBefore(target,text);
   text.textContent='';
   svg('textPath',{href:'#'+guideId,startOffset:'50%'},text).textContent=content;
-  return { group, point:frame(source,length,center).point(0,offset) };
+  const point=frame(source,length,center).point(0,offset);
+  if (geography.composition) group.style.transformOrigin=point[0]+'px '+point[1]+'px';
+  return {group,point};
 }
 
 // A rotated quarter ellipse starts tangent to the forward lane. Trim the
@@ -1025,6 +1067,7 @@ export function buildMap(map, world, profileGeography) {
   geography=profileGeography;
   laneZoomLevels=geography.composition ? [.07,.094,...readingLevels] : [.10,...readingLevels];
   labelLevels=[];
+  activeHeading=undefined;
   stationCaptions=[];
   fullCaptions=true;
   detailZoom=undefined;
@@ -1072,9 +1115,15 @@ export function buildMap(map, world, profileGeography) {
       for (const item of title.short ? [title,title.short] : [title]) {
         const {x,y}=item.landmark;
         const box=item.textNode.getBBox();
-        item.centerOffset=item.landmark.centered ? (item.landmark.offset?.[1] || 0)-(box.y+box.height/2) : 0;
+        const unit=item.unit || 1;
+        item.centerOffset=item.landmark.centered && !item.landmark.station ? -(box.y+box.height/2) : 0;
         const top=box.y+item.centerOffset;
-        item.bounds={left:box.x,right:box.x+box.width,top,bottom:top+box.height};
+        item.bounds={left:box.x*unit,right:(box.x+box.width)*unit,top:top*unit,bottom:(top+box.height)*unit};
+        // WebKit's tspan.getBBox() can return the width of the entire
+        // paragraph. Measure each line independently, including tracking.
+        const scale=item.textNode.getScreenCTM().a;
+        item.widths=Array.from(item.textNode.children,line=>line.getBoundingClientRect().width/scale);
+        if (item.landmark.selectionOnly) continue;
         if (item===title && item.landmark.station) {
           nodes[item.landmark.station].overviewBox={x,y,...item.bounds};
         }
@@ -1207,6 +1256,9 @@ function cellMetrics(k) {
   const extra=mod(7*overviewStroke+1.75/k-6*symbolScale,0,3.4*symbolScale);
   return {
     level,tier,overviewStroke,symbolScale,extra,enzyme:smoothstep(k,.61,.79),
+    // Scale the entire selected baseline around its authored midpoint.
+    // Enlarging only the letters truncates a textPath at both ends.
+    enzymeScale:Math.max(1,10.5/(13*k)),
     bands:participantBands.map(min=>+smoothstep(k,min,min+.028).toFixed(3)),
     annotationScale:mod(10.5/k,minorMetaboliteFontSize,55)/minorMetaboliteFontSize,
     selectedScale:Math.max(1,10.5/(minorMetaboliteFontSize*k)),
@@ -1227,7 +1279,8 @@ function cellMetrics(k) {
 
 // A label fades into the space that clears for it. A newly visible set
 // of roads displaces conflicting titles at the speed of the roads' fade.
-function headingState(item,k,tier) {
+function labelStyle(item,k,tier) {
+  if (item.landmark.selectionOnly) return {opacity:'0.000',size:1};
   const h=item.landmark, threshold=titleThreshold(item,tier);
   const short=Boolean(item.short && k<threshold);
   const chosen=short ? item.short : item;
@@ -1241,7 +1294,7 @@ function headingState(item,k,tier) {
     // On very small maps preserve a readable minimum and its outline.
     const width=item.bounds.right-item.bounds.left;
     const size=h.openSpan ? Math.min(1,Math.max(.8,h.openSpan*k/width)/areaSize(k)) : 1;
-    return {opacity:'1.000',dx:areaShift(item,k),size};
+    return {opacity:'1.000',fades:true,dx:areaShift(item,k),size};
   }
   // Anything that already fits in the initial overview starts at full
   // contrast. Farther in, reveal new titles over a relative zoom interval.
@@ -1252,21 +1305,46 @@ function headingState(item,k,tier) {
       group==='unsaturated' ? corridorVisibility(k) : districtVisibility(k);
     alpha=Math.min(alpha,1-opening*(1-reveal(min)));
   }
-  const dy=h.expandedY && (h.expandedY-h.y)*
-    (geography.disclosure.isOpen('unsaturated') ? 1 : smoothstep(k,.146,.18));
   let size=1;
   if (item.short && !short && h.text===h.compact) {
     const ratio=(item.short.bounds.right-item.short.bounds.left)/(item.bounds.right-item.bounds.left);
     size=ratio+(1-ratio)*reveal(threshold);
   }
-  return {short,opacity:alpha.toFixed(3),fades:true,dy,size};
+  return {short,opacity:alpha.toFixed(3),fades:true,size:size*(chosen.unit || 1)};
+}
+
+export function prioritizeHeading(title) {
+  if (title===activeHeading) return;
+  activeHeading=title;
+  if (detailZoom) updateHeadings(detailZoom);
+}
+
+function headingState(item,k,tier) {
+  const state=labelStyle(item,k,tier);
+  if (!geography.composition) return state;
+  const h=item.landmark;
+  if (item===activeHeading) {
+    return {...state,opacity:'1.000',fades:true,dx:headingX(item,k,geography.extent)-h.x};
+  }
+  if (!activeHeading || !+state.opacity) return state;
+  // Reserve the selected title's footprint even while its neighbors
+  // fade. Do this in map space so panning never reshuffles names.
+  const primary=labelStyle(activeHeading,k,tier);
+  const a=primary.short ? activeHeading.short.bounds : activeHeading.bounds;
+  const focus=activeHeading.landmark;
+  const x=(h.x+(state.dx || 0)-headingX(activeHeading,k,geography.extent))*k;
+  const y=(h.y-focus.y)*k;
+  const b=state.short ? item.short.bounds : item.bounds;
+  const scale=h.structure ? areaSize(k)*state.size : 1;
+  const gap=Math.max(x+b.left*scale-a.right*primary.size,a.left*primary.size-x-b.right*scale,
+    y+b.top*scale-a.bottom*primary.size,a.top*primary.size-y-b.bottom*scale);
+  return {...state,opacity:(state.opacity*smoothstep(gap,1,6)).toFixed(3),fades:true};
 }
 
 // Full names are fixed at their centers on normal maps. When the entire
 // cell is narrower than a phone, keep the two adjacent upper labels apart
 // and the right edge of each label inside the map.
 function areaShift(item,k) {
-  if (k>=.03) return 0;
   const size=areaSize(k), edge=geography.extent[2]*k+8;
   const limit=t=>edge-t.bounds.right*size;
   const center=item.landmark.x*k;
@@ -1281,11 +1359,10 @@ function areaShift(item,k) {
 function updateHeadings(k) {
   const tier=disclosureTier(k);
   for (const item of labelLevels) {
-    const {dx=0,dy=0,short,opacity,fades,size=1}=headingState(item,k,tier);
-    if ((dx || dy || item.dx || item.dy) && (dx!==item.dx || dy!==item.dy)) {
-      item.group.setAttribute('transform','translate('+dx+' '+dy+')');
+    const {dx=0,short,opacity,fades,size=1}=headingState(item,k,tier);
+    if ((dx || item.dx) && dx!==item.dx) {
+      item.group.setAttribute('transform','translate('+dx+' 0)');
       item.dx=dx;
-      item.dy=dy;
     }
     if ((item.size || 1)!==size) item.group.style.setProperty('--title-size',item.size=size);
     if (item.short && short!==item.useShort) {
@@ -1373,6 +1450,7 @@ function updateLayerDetail(map,k) {
     // value constant to avoid recalculating every label on every frame.
     setDetailValue(nodeLayer,'--screen-unit',ink && k>=11/19 && k<=1 ? '1px' : screenUnit);
     setDetailValue(names,'--screen-unit',k<=1?'1px':screenUnit);
+    if (ink) setDetailValue(names,'--selected-enzyme-scale',ink.enzymeScale);
     const minFontSize=(geography.composition ? 10.5 : minorMetaboliteScreenSize)/k;
     const fontSize=Math.max(Math.min(minorMetaboliteFontSize,20/k),Math.min(geography.composition ? 55 : 42,minFontSize));
     setDetailValue(nodeLayer,'--minor-metabolite-font-size',fontSize+'px');

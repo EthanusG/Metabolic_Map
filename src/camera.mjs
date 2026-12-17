@@ -5,7 +5,7 @@ const clamp = (v,min,max) => Math.max(min,Math.min(v,max));
 
 export function createCamera(map, world, visibleArea, reducedMotion, getCell) {
   let view = { x:0, y:0, k:1 };
-  let animation = 0, wheelTarget;
+  let animation = 0, wheelTarget, destination;
   let interactionFrame = 0;
   let size, area, frame, outline, cell;
   const bounded=next=>frame ? frame.constrain(next) : next;
@@ -44,6 +44,26 @@ export function createCamera(map, world, visibleArea, reducedMotion, getCell) {
     size={width:map.clientWidth,height:map.clientHeight};
     measureArea();
     return size;
+  }
+
+  // Reproject the center of the unobstructed map, including when the
+  // inspector changes from a side pane to a bottom sheet. A fitted map
+  // follows the new minimum. A reading view keeps its absolute zoom.
+  function resize() {
+    if (!size || !map.clientWidth || !map.clientHeight ||
+        size.width===map.clientWidth && size.height===map.clientHeight) return;
+    const oldCenter=center(),minimum=frame?.minimum, pending=destination;
+    viewport();
+    const nextCenter=center();
+    function reframe(seed) {
+      const k=minimum && seed.k<=minimum+1e-8 ? minZoom() : seed.k;
+      return zoomFrom(k/seed.k,nextCenter,seed,oldCenter);
+    }
+    stop();
+    // Recompute culling even when only the viewport edges have moved.
+    render(reframe(view));
+    if (pointers.size) gesture={view,...pointerSummary(),active:gesture.active};
+    if (pending) move(reframe(pending.next),Math.max(0,pending.until-performance.now()),pending.wheel);
   }
   const local=e=>({x:e.clientX-origin.left,y:e.clientY-origin.top});
 
@@ -105,6 +125,7 @@ export function createCamera(map, world, visibleArea, reducedMotion, getCell) {
     if (animation) cancelAnimationFrame(animation);
     animation = 0;
     wheelTarget=undefined;
+    destination=undefined;
   }
   function move(next, duration = 380, wheel = false) {
     next=bounded(next);
@@ -122,6 +143,7 @@ export function createCamera(map, world, visibleArea, reducedMotion, getCell) {
     }
     if (wheel) wheelTarget=next;
     const from = view, start = performance.now();
+    destination={next,until:start+duration,wheel};
     const tick = now => {
       const progress = clamp((now-start)/duration,0,1);
       const eased=wheel ? 1-(1-progress)**2 : progress*progress*(3-2*progress);
@@ -234,7 +256,7 @@ export function createCamera(map, world, visibleArea, reducedMotion, getCell) {
   },true);
   map.addEventListener('focusin',e=>{ if (e.target!==map) finish(); });
   return {
-    viewport, fit, zoom, finish, layoutChanged,
+    viewport, fit, zoom, finish, layoutChanged, resize,
     // Pointer-down can interrupt a wheel gesture before the SVG has
     // caught up. Pick on the exact view even when the original target moved.
     clickTarget(event) {
